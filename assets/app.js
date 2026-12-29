@@ -1,28 +1,22 @@
-const akar = document.documentElement;
-const gerak = akar.classList.contains('gerak');
+const akar = document.documentElement, gerak = akar.classList.contains('gerak');
 const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
-const jepit = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
-const NS = 'http://www.w3.org/2000/svg';
-const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
-const lebar = () => innerWidth >= 900;
+const jepit = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n)), halus = t => t * t * (3 - 2 * t), campur = (a, b, t) => a + (b - a) * t;
+const lebar = () => innerWidth >= 800, tetikus = matchMedia('(hover: hover)').matches;
 
 /* Tali: garis yang bergetar saat dipetik dan bisa ditarik */
 class Tali {
-  constructor(path, n = 26) { this.path = path; this.n = n; this.d = new Float32Array(n); this.v = new Float32Array(n); this.pegang = null; }
-  atur(ax, ay, bx, by, lendut = 0) { Object.assign(this, { ax, ay, bx, by, lendut }); this.gambar(); }
+  constructor(paths, n = 26) { this.paths = paths; this.n = n; this.d = new Float32Array(n); this.v = new Float32Array(n); this.pegang = null; }
+  atur(ax, ay, bx, by, lendut = 0) { Object.assign(this, { ax, ay, bx, by, lendut }); }
   dasar(t) { return this.ay + (this.by - this.ay) * t + this.lendut * 4 * t * (1 - t); }
   y(x) { const t = (x - this.ax) / (this.bx - this.ax); return t < 0 || t > 1 ? null : this.dasar(t) + this.d[Math.round(t * (this.n - 1))]; }
-  petik(x, dorong) {
-    const c = (x - this.ax) / (this.bx - this.ax) * (this.n - 1);
-    for (let i = 1; i < this.n - 1; i++) this.v[i] += dorong * Math.exp(-((i - c) ** 2) / 7);
-  }
+  petik(x, dorong) { const c = (x - this.ax) / (this.bx - this.ax) * (this.n - 1); for (let i = 1; i < this.n - 1; i++) this.v[i] += dorong * Math.exp(-((i - c) ** 2) / 7); }
   langkah() {
     const { d, v, n } = this; let aktif = 0;
     for (let s = 0; s < 3; s++) {
       for (let i = 1; i < n - 1; i++) v[i] = (v[i] + .3 * (d[i - 1] - 2 * d[i] + d[i + 1]) - .004 * d[i]) * .985;
       for (let i = 1; i < n - 1; i++) d[i] += v[i];
       if (this.pegang) {
-        const { x, y } = this.pegang, c = jepit((x - this.ax) / (this.bx - this.ax), .06, .94) * (n - 1), tuju = y - this.dasar(c / (n - 1));
+        const { x, y } = this.pegang, c = jepit((x - this.ax) / (this.bx - this.ax), .08, .92) * (n - 1), tuju = y - this.dasar(c / (n - 1));
         for (let i = 1; i < n - 1; i++) { d[i] += (tuju * (i < c ? i / c : (n - 1 - i) / (n - 1 - c)) - d[i]) * .35; v[i] = 0; }
       }
     }
@@ -33,212 +27,235 @@ class Tali {
     const p = i => { const t = i / (this.n - 1); return [this.ax + (this.bx - this.ax) * t, this.dasar(t) + this.d[i]]; };
     let [x, y] = p(0), s = `M${x.toFixed(1)} ${y.toFixed(1)}`;
     for (let i = 1; i < this.n - 1; i++) { const a = p(i), b = p(i + 1); s += `Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`; }
-    [x, y] = p(this.n - 1); this.path.setAttribute('d', s + `L${x.toFixed(1)} ${y.toFixed(1)}`);
+    [x, y] = p(this.n - 1); s += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+    for (const e of this.paths) e.setAttribute('d', s);
   }
 }
-/* Menghubungkan sekumpulan tali dengan kursor atau jari */
-function senar(wadah, tali, tata, sesudah = () => {}) {
-  let jalan = false, akhir = null, ditarik = null;
-  const putar = () => { let a = false; for (const t of tali) a = t.langkah() || a; sesudah(); jalan = a; if (a) requestAnimationFrame(putar); };
-  const mulai = () => { if (!jalan) { jalan = true; requestAnimationFrame(putar); } };
-  const pos = ev => { const r = wadah.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
-  const ukur = () => { tata(); sesudah(); };
-  ukur(); addEventListener('resize', ukur); document.fonts?.ready.then(ukur);
-  if (!gerak) return { petik() {} };
+/* Tali mandiri yang bereaksi pada kursor atau jari */
+function senar(wadah, svg, tata) {
+  const n = $$('.garis', svg).length, tali = Array.from({ length: n }, (_, i) => new Tali([$$('.bayang', svg)[i], $$('.garis', svg)[i]].filter(Boolean)));
+  const ukur = () => { const r = svg.getBoundingClientRect(); tata(tali, r.width, r.height); tali.forEach(t => t.gambar()); };
+  ukur(); new ResizeObserver(ukur).observe(svg);
+  if (!gerak) return;
+  let jalan = false, akhir = null;
+  const putar = () => { let a = false; for (const t of tali) a = t.langkah() || a; jalan = a; if (a) requestAnimationFrame(putar); };
   wadah.addEventListener('pointermove', ev => {
-    const p = pos(ev);
-    if (ditarik) { ditarik.pegang = p; mulai(); }
-    else if (akhir) for (const t of tali) {
-      const y = t.y(p.x); if (y === null) continue;
-      if ((akhir.y - y) * (p.y - y) <= 0 && akhir.y !== p.y) { t.petik(p.x, jepit((p.y - akhir.y) * .28, -9, 9)); mulai(); }
-    }
+    const r = svg.getBoundingClientRect(), p = { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    if (akhir) for (const t of tali) { const y = t.y(p.x); if (y !== null && (akhir.y - y) * (p.y - y) <= 0 && akhir.y !== p.y) { t.petik(p.x, jepit((p.y - akhir.y) * .28, -9, 9)); if (!jalan) { jalan = true; requestAnimationFrame(putar); } } }
     akhir = p;
   });
   wadah.addEventListener('pointerleave', () => { akhir = null; });
-  wadah.addEventListener('pointerdown', ev => {
-    if (ev.target.closest('a,button,input')) return;
-    const p = pos(ev); let dekat = 60;
-    for (const t of tali) { const y = t.y(p.x); if (y !== null && Math.abs(y - p.y) < dekat) { dekat = Math.abs(y - p.y); ditarik = t; } }
-    if (ditarik) { ditarik.pegang = p; mulai(); if (ev.pointerType === 'mouse') ev.preventDefault(); }
-  });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (ditarik) { ditarik.pegang = null; ditarik = null; mulai(); } });
-  return { petik: (i, x, d) => { tali[i].petik(x, d); mulai(); } };
 }
 
-/* Pembuka */
+/* 1. Pembuka */
 const buka = $('.buka');
-if (buka) {
-  const potret = $('.potret'), tangan = $('.tangan'), svg = $('.senar', buka), simpul = $('.simpul', svg), teks = $$('text', svg);
-  const tali = $$('.garis', svg).map(p => new Tali(p));
-  const tata = () => {
-    const W = buka.clientWidth, H = buka.clientHeight, sisi = parseFloat(getComputedStyle($('.judul')).left);
-    const h = lebar() ? Math.max(H * 1.06, 620) : Math.max(H * .94, W * 1.5), s = h / 1536, w = 1024 * s, jarak = 467 * s, genggam = 60 * s;
-    let x0 = (W - w) / 2;
-    if (lebar()) {
-      const f = (W - sisi * 2 - jarak - genggam * 2 - 44) / 12.55;
-      x0 = sisi + f * 5.35 + 22 + genggam - 345 * s;
-      teks.forEach(t => t.setAttribute('font-size', f));
-    }
-    for (const e of [potret, tangan]) Object.assign(e.style, { width: w + 'px', height: h + 'px', left: x0 + 'px', top: 0 });
-    const oy = 0;
-    const kx = x0 + 345 * s, ky = oy + 768 * s, nx = x0 + 812 * s, ny = oy + 748 * s;
-    tali[0].atur(-30, ky + H * .05, kx, ky, H * .012); tali[1].atur(kx, ky, nx, ny, H * .075); tali[2].atur(nx, ny, W + 30, ny - H * .05, H * .012);
-    const L = tali[2].path.getTotalLength();
-    if (lebar()) { teks[0].firstElementChild.setAttribute('startOffset', sisi + 30); teks[1].firstElementChild.setAttribute('startOffset', genggam + 22); }
+(() => {
+  const pentas = $('.pentas'), kanvas = $('canvas', pentas), tangan = $('.tangan'), svg = $('.senar', pentas), simpul = $('.simpul', svg), teks = $$('text', svg), jala = $('.pegang', pentas), benda = $$('.benda', pentas), datar = $('.badan-datar', pentas);
+  const gb = $$('.bayang', svg), gg = $$('.garis', svg), tali = [0, 1, 2].map(i => new Tali([gb[i], gg[i]]));
+  let dunia = null;
+  try { dunia = pusaran(kanvas, { atlas: lebar() ? 'assets/img/atlas.webp' : 'assets/img/atlas-s.webp', badan: 'assets/img/badan.webp' }); } catch { dunia = null; }
+  let W, H, sisi, kotak = null, putar = .3, laju = 0, tarik = null, senarPegang = false, e = gerak ? 0 : 1, mx = 0, my = 0, tx = 0, ty = 0, mulai = 0, jalan = false, lalu = 0, sapa = false, lihat = false;
+  const ukur = () => {
+    W = pentas.clientWidth; H = pentas.clientHeight; sisi = parseFloat(getComputedStyle($('.akhir')).left) || 16;
+    if (dunia) dunia.ukur();
+    else { const h = lebar() ? H * 1.03 : Math.min(H * .86, W * 1.62), w = h / 1.5; kotak = { x: (W - w) / 2 - (lebar() ? W * .04 : 0), y: lebar() ? H * .05 : H * .09, w, h }; }
   };
-  const s = senar(buka, tali, tata, () => {
-    const x = (tali[1].ax + tali[1].bx) / 2; simpul.setAttribute('transform', `translate(${x} ${tali[1].y(x)})`);
+  const tata = () => {
+    const k = kotak, s = k.w / 1024, kx = k.x + 345 * s, ky = k.y + 768 * s, nx = k.x + 812 * s, ny = k.y + 748 * s, genggam = 62 * s;
+    tali[0].atur(-30, ky + H * .05, kx, ky, H * .012); tali[1].atur(kx, ky, nx, ny, H * .07); tali[2].atur(nx, ny, W + 30, ny - H * .05, H * .012);
+    for (const [q, v] of [['width', k.w], ['height', k.h], ['left', k.x], ['top', k.y]]) { tangan.style[q] = v + 'px'; if (!dunia) datar.style[q] = v + 'px'; }
+    if (lebar()) {
+      const kiri = kx - genggam - sisi - 18, kanan = W - sisi - nx - genggam - 18, f = Math.min(kiri / 5.3, kanan / 7.35);
+      teks.forEach(t => t.setAttribute('font-size', f.toFixed(1)));
+      teks[0].firstElementChild.setAttribute('startOffset', sisi + 30 + Math.max(0, kiri - f * 5.3)); teks[1].firstElementChild.setAttribute('startOffset', genggam + 20);
+    }
+  };
+  /* perangkat lambat: turunkan ketajaman 3D bertahap, terakhir pakai latar diam */
+  let jumlah = 0, cacah = 0;
+  const pantau = ms => {
+    jumlah += ms; if (++cacah < 40) return; const rata = jumlah / cacah; jumlah = cacah = 0;
+    if (rata > 30 && dunia.mutu > .5) { dunia.mutu = Math.max(.5, dunia.mutu * .72); dunia.ukur(); }
+    else if (rata > 85) { dunia = null; akar.classList.add('datar'); ukur(); }
+  };
+  const bingkai = t => {
+    const mentah = lalu ? t - lalu : 0, dt = Math.min(50, mentah || 16); lalu = t; if (dunia && mentah > 0 && mentah < 400) pantau(mentah);
+    const r = buka.getBoundingClientRect(), p = gerak ? jepit(-r.top / Math.max(1, r.height - H)) : 1;
+    const sasaran = halus(jepit((p - .02) / .7)); e += (sasaran - e) * (1 - Math.pow(.86, dt / 16)); if (Math.abs(sasaran - e) < .0006) e = sasaran;
+    if (gerak) { if (!tarik) { putar += dt * .00013 + laju * dt; laju *= Math.pow(.95, dt / 16); } mx += (tx - mx) * .06; my += (ty - my) * .06; }
+    if (dunia) { dunia.gambar(e, putar, mx, my, gerak ? 1 - Math.pow(1 - jepit((t - mulai) / 1900), 4) : 1); kotak = dunia.kotak(); }
+    const ujung = jepit((e - .9) / .1);
+    pentas.style.setProperty('--maju', dunia ? p : 1); pentas.style.setProperty('--akhir', dunia ? ujung : 1);
+    pentas.classList.toggle('ujung', !dunia || e > .55);
+    benda.forEach((b, i) => { const a = t * .0006 + i * 1.7, z = 1 + i * .22; b.style.transform = `translate(${mx * -26 * z}px,${(gerak ? Math.sin(a) * 12 : 0) + my * -18 * z}px) rotate(${(gerak ? Math.sin(a * .8) * 9 : 0) + (i - 1.5) * 9}deg)`; b.style.opacity = jepit(1 - p * 3.4); });
+    if (ujung > 0 || !dunia) {
+      tata(); if (gerak) tali.forEach(x => x.langkah()); else tali.forEach(x => x.gambar());
+      tangan.style.opacity = ujung >= 1 || !dunia ? 1 : 0;
+      const x = (tali[1].ax + tali[1].bx) / 2, y = tali[1].y(x); simpul.setAttribute('transform', `translate(${x} ${y})`); jala.style.transform = `translate(${x - 44}px,${y - 44}px)`;
+      if (ujung >= 1 && !sapa && gerak) { sapa = true; tali[0].petik(tali[0].bx * .5, -7); tali[1].petik(x, 9); tali[2].petik((tali[2].ax + tali[2].bx) / 2, -7); }
+      if (e < .8) sapa = false;
+    }
+    if (jalan) requestAnimationFrame(bingkai);
+  };
+  const nyala = () => { if (!jalan && lihat && !document.hidden) { jalan = true; lalu = 0; requestAnimationFrame(bingkai); } };
+  const ulang = () => { ukur(); if (!jalan) bingkai(performance.now()); };
+  const siap = () => {
+    mulai = performance.now(); akar.classList.add('siap'); if (!dunia) akar.classList.add('datar'); ulang();
+    addEventListener('resize', ulang); document.fonts?.ready.then(ulang);
+    if (gerak) { new IntersectionObserver(([m]) => { lihat = m.isIntersecting; if (lihat) nyala(); else jalan = false; }).observe(buka); document.addEventListener('visibilitychange', () => { if (document.hidden) jalan = false; else nyala(); }); }
+  };
+  kanvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); dunia = null; akar.classList.add('datar'); jalan = false; ulang(); nyala(); });
+  if (dunia) dunia.siap.then(siap, () => { dunia = null; siap(); }); else siap();
+  if (!gerak) return;
+  pentas.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') { tx = ev.clientX / innerWidth - .5; ty = ev.clientY / innerHeight - .5; } });
+  pentas.addEventListener('pointerdown', ev => { if (ev.target.closest('a') || ev.target === jala) return; tarik = { x: ev.clientX, t: ev.timeStamp }; laju = 0; });
+  addEventListener('pointermove', ev => {
+    if (senarPegang) { const r = pentas.getBoundingClientRect(); tali[1].pegang = { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+    if (!tarik) return; const dx = ev.clientX - tarik.x, dt = Math.max(1, ev.timeStamp - tarik.t); putar += dx * .0042; laju = jepit(dx * .0042 / dt, -.006, .006); tarik = { x: ev.clientX, t: ev.timeStamp };
   });
-  const siap = () => { buka.classList.add('siap'); setTimeout(() => { s.petik(0, tali[0].bx * .5, -7); s.petik(1, (tali[1].ax + tali[1].bx) / 2, 9); s.petik(2, (tali[2].ax + tali[2].bx) / 2, -7); }, 350); };
-  document.fonts ? document.fonts.ready.then(siap) : siap();
-}
+  jala.addEventListener('pointerdown', ev => { senarPegang = true; ev.preventDefault(); const r = pentas.getBoundingClientRect(); tali[1].pegang = { x: ev.clientX - r.left, y: ev.clientY - r.top }; });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { tarik = null; if (senarPegang) { senarPegang = false; tali[1].pegang = null; } });
+})();
 
-/* SosMon: garis grafik dengan lima titik; rumus Performance Score */
-const grafik = $('.grafik');
-if (grafik) {
-  const skor = $('.skor'), nilai = $('#nilai'), kanvas = $('.kanvas'), garis = $('.senar path', kanvas), titik = $$('.senar rect', kanvas), masuk = $$('input', kanvas);
+/* 2. SosMon: rumus Performance Score */
+(() => {
+  const skor = $('.skor'), nilai = $('#nilai'), kanvas = $('.kanvas'), garis = $$('.senar path', kanvas), titik = $$('.senar rect', kanvas), masuk = $$('input', kanvas);
   let tampil = 0, sasaran = 0, bingkai;
   const angka = n => { skor.textContent = n.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; };
-  const lari = () => {
-    tampil += (sasaran - tampil) * .16;
-    if (Math.abs(sasaran - tampil) < .02) tampil = sasaran;
-    angka(tampil); if (tampil !== sasaran) bingkai = requestAnimationFrame(lari);
-  };
+  const lari = () => { tampil += (sasaran - tampil) * .16; if (Math.abs(sasaran - tampil) < .02) tampil = sasaran; angka(tampil); if (tampil !== sasaran) bingkai = requestAnimationFrame(lari); };
   const baru = () => {
     const m = {}, W = kanvas.clientWidth, H = kanvas.clientHeight;
-    const p = masuk.map((i, k) => {
-      m[i.name] = +i.value; $(`[data-n=${i.name}]`).textContent = (+i.value).toLocaleString('id-ID');
-      return [(k + .5) * W / 5, 22 + (1 - (i.value - i.min) / (i.max - i.min)) * (H - 44)];
-    });
+    const p = masuk.map((i, k) => { m[i.name] = +i.value; $(`[data-n=${i.name}]`).textContent = (+i.value).toLocaleString('id-ID'); return [(k + .5) * W / 5, 22 + (1 - (i.value - i.min) / (i.max - i.min)) * (H - 44)]; });
     let d = `M${p[0]}`; for (let k = 1; k < p.length; k++) { const c = (p[k][0] - p[k - 1][0]) * .45; d += `C${p[k - 1][0] + c} ${p[k - 1][1]} ${p[k][0] - c} ${p[k][1]} ${p[k]}`; }
-    garis.setAttribute('d', d); titik.forEach((t, k) => { t.setAttribute('x', p[k][0] - 11); t.setAttribute('y', p[k][1] - 11); });
+    garis.forEach(g => g.setAttribute('d', d)); titik.forEach((t, k) => { t.setAttribute('x', p[k][0] - 11); t.setAttribute('y', p[k][1] - 11); });
     sasaran = Math.round((m.likes + m.komentar + m.share + m.save) / m.views * 10000) / 100;
     nilai.textContent = sasaran >= 5 ? 'Sangat Baik' : sasaran >= 2 ? 'Baik' : sasaran >= 1 ? 'Cukup' : 'Kurang';
-    cancelAnimationFrame(bingkai); gerak ? lari() : angka(sasaran);
+    cancelAnimationFrame(bingkai); if (gerak) lari(); else angka(sasaran);
   };
-  kanvas.addEventListener('input', baru); addEventListener('resize', baru); baru();
-}
+  kanvas.addEventListener('input', baru); new ResizeObserver(baru).observe(kanvas); baru();
+})();
 
-/* Scootermaal: garis jadi jalan menanjak dari 2.000 ke 11.000 */
+/* 3. Scootermaal: jalan menanjak dari 2.000 ke 11.000 */
 const jalanan = $('.jalanan');
-let jalanMotor = () => {};
-if (jalanan) {
-  const path = $('path', jalanan), motor = $('img', jalanan), awal = $('.awal', jalanan), ujung = $('.akhir', jalanan); let L = 0, p0 = 1;
+let majuMotor = () => {};
+{
+  const garis = $$('path', jalanan), motor = $('.motor', jalanan), dari = $('.dari', jalanan), ke = $('.ke', jalanan), angka = $('b', ke); let L = 0, p0 = gerak ? 0 : 1;
   const ukur = () => {
-    const W = jalanan.clientWidth, H = jalanan.clientHeight, d = lebar(), a = H * (d ? .87 : .8), b = H * (d ? .77 : .56), s = parseFloat(getComputedStyle(jalanan.parentNode).paddingLeft);
-    path.setAttribute('d', `M-20 ${a}C${W * .3} ${a} ${W * .33} ${a} ${W * .45} ${(a + b) / 2}S${W * .57} ${b} ${W * .68} ${b}L${W + 20} ${b}`); L = path.getTotalLength();
-    awal.style.cssText = `left:${s}px;top:${a + 18}px`; ujung.style.cssText = `right:${s}px;top:${b + (d ? 26 : 18)}px`; jalanMotor(p0);
+    const W = jalanan.clientWidth, H = jalanan.clientHeight, a = H * .8, b = H * .62, s = parseFloat(getComputedStyle(jalanan.parentNode).paddingLeft);
+    garis.forEach(g => g.setAttribute('d', `M-20 ${a}C${W * .3} ${a} ${W * .33} ${a} ${W * .45} ${(a + b) / 2}S${W * .57} ${b} ${W * .68} ${b}L${W + 20} ${b}`)); L = garis[0].getTotalLength();
+    dari.style.cssText = `left:${s}px;top:${a - (lebar() ? 44 : 38)}px`; ke.style.top = b + (lebar() ? 24 : 15) + 'px'; majuMotor(p0);
   };
-  jalanMotor = p => {
-    p0 = p; const w = motor.clientWidth, h = w * 514 / 600, W = jalanan.clientWidth;
-    const l = (W * .05 + p * (W * .9 - w)) + w * .5 + 20, q = path.getPointAtLength(jepit(l, 0, L)), r = path.getPointAtLength(jepit(l + w * .3, 0, L)), k = path.getPointAtLength(jepit(l - w * .3, 0, L));
-    motor.style.transformOrigin = '50% 100%';
-    motor.style.transform = `translate(${q.x - w / 2}px,${(r.y + k.y) / 2 - h + 1}px) rotate(${Math.atan2(r.y - k.y, r.x - k.x)}rad)`;
-    ujung.firstElementChild.textContent = Math.round((2000 + 9000 * p) / 100).toLocaleString('id-ID').replace('.', '') * 100 >= 11000 ? '11.000' : (Math.round((2000 + 9000 * p) / 100) * 100).toLocaleString('id-ID');
+  majuMotor = p => {
+    p0 = p; const w = motor.clientWidth, h = w * 514 / 600, W = jalanan.clientWidth, l = W * .05 + p * (W * .9 - w) + w * .5 + 20, g = garis[0];
+    const q = g.getPointAtLength(jepit(l, 0, L)), r = g.getPointAtLength(jepit(l + w * .3, 0, L)), k = g.getPointAtLength(jepit(l - w * .3, 0, L));
+    motor.style.transformOrigin = '50% 100%'; motor.style.transform = `translate(${q.x - w / 2}px,${(r.y + k.y) / 2 - h + 1}px) rotate(${Math.atan2(r.y - k.y, r.x - k.x)}rad)`;
+    dari.style.opacity = jepit((p - .22) / .1); angka.textContent = (Math.round((2000 + 9000 * p) / 100) * 100).toLocaleString('id-ID');
   };
-  ukur(); addEventListener('resize', ukur); addEventListener('load', ukur);
+  ukur(); new ResizeObserver(ukur).observe(jalanan); addEventListener('load', ukur);
 }
 
-/* Throne: garis jadi tali ring. Kontak: garis terakhir */
-const ring = $('.throne');
-if (ring) { const t = $$('.tali path', ring).map(p => new Tali(p)); senar(ring, t, () => { const W = ring.clientWidth, H = ring.clientHeight; t.forEach((x, i) => x.atur(-20, H * (.33 + i * .085), W + 20, H * (.31 + i * .085), H * .012)); }); }
-const kontak = $('.kontak');
-if (kontak) { const t = $$('.tali path', kontak).map(p => new Tali(p)); senar(kontak, t, () => { const W = kontak.clientWidth, H = kontak.clientHeight, y = lebar() ? .69 : .1; t[0].atur(-20, H * y, W + 20, H * (y - .02), H * .02); }); }
+/* 4. Tali ring dan garis penutup */
+senar($('.throne'), $('.throne .senar'), (t, W, H) => t.forEach((x, i) => { const y = lebar() ? .56 + i * .105 : .5 + i * .1; x.atur(-20, H * (y + .02), W + 20, H * y, H * .012); }));
+senar($('.kontak'), $('.kontak > .senar'), (t, W, H) => t[0].atur(-20, H * .6, W + 20, H * .52, H * .03));
 
-/* Live3i: garis jadi kabel prototipe; telepon bisa digeser */
-const live = $('.live');
-let kabel = () => {};
-if (live) {
-  const hp = $$('.hp', live), svg = $('.tali', live), pw = $$('path', svg), bulat = $$('circle', svg), h3 = $('h3', live);
-  kabel = () => {
-    if (!lebar()) return;
-    const o = live.getBoundingClientRect(), k = live.clientWidth / o.width, r = e => { const b = e.getBoundingClientRect(); return { l: (b.left - o.left) * k, r: (b.right - o.left) * k, t: (b.top - o.top) * k, h: b.height * k }; };
-    const a = r(h3), b = r(hp[0]), c = r(hp[1]), ay = a.t + a.h * 2.1, P = [[[a.l + 12, ay], [b.l - 4, b.t + b.h * .5]], [[b.r + 4, b.t + b.h * .635], [c.l - 4, c.t + c.h * .33]]];
-    P.forEach(([m, n], i) => { const j = Math.max(60, Math.abs(n[0] - m[0]) * .5); pw[i].setAttribute('d', `M${m}C${m[0] + j} ${m[1]} ${n[0] - j} ${n[1]} ${n}`); [m, n].forEach((q, z) => { bulat[i * 2 + z].setAttribute('cx', q[0]); bulat[i * 2 + z].setAttribute('cy', q[1]); }); });
+/* 5. Live3i: kabel prototipe; telepon bisa ditarik */
+{
+  const live = $('.live'), hp = $$('.hp', live), svg = $('.senar', live), garis = $$('path', svg), bulat = $$('circle', svg);
+  const kabel = () => {
+    const o = svg.getBoundingClientRect(); if (!o.width) return; const k = svg.clientWidth / o.width || 1, r = e => { const b = e.getBoundingClientRect(); return { l: (b.left - o.left) * k, r: (b.right - o.left) * k, t: (b.top - o.top) * k, h: b.height * k }; };
+    const b = r(hp[0]), c = r(hp[1]), m = [b.r - 2, b.t + b.h * .635], n = [c.l + 2, c.t + c.h * .33], j = Math.max(34, Math.abs(n[0] - m[0]) * .6);
+    garis.forEach(g => g.setAttribute('d', `M${m}C${m[0] + j} ${m[1]} ${n[0] - j} ${n[1]} ${n}`)); [m, n].forEach((q, i) => { bulat[i].setAttribute('cx', q[0]); bulat[i].setAttribute('cy', q[1]); });
   };
-  kabel(); addEventListener('resize', kabel); addEventListener('load', kabel);
+  kabel(); new ResizeObserver(kabel).observe(live); addEventListener('load', kabel); $$('img', live).forEach(i => i.addEventListener('load', kabel));
+  live.addEventListener('transitionend', kabel);
   if (gerak) hp.forEach(e => {
-    let x = 0, y = 0, m = null; const taruh = () => { e.style.transform = `translate(${x}px,${y}px) rotate(${x * .03}deg)`; kabel(); };
-    e.addEventListener('pointerdown', ev => { m = { x: ev.clientX - x, y: ev.clientY - y }; e.setPointerCapture(ev.pointerId); if (ev.pointerType === 'mouse') ev.preventDefault(); });
-    e.addEventListener('pointermove', ev => { if (m) { x = jepit(ev.clientX - m.x, -260, 260); y = jepit(ev.clientY - m.y, -140, 140); taruh(); } });
+    let x = 0, y = 0, m = null; const taruh = () => { e.style.transform = `translate(${x}px,${y}px) rotate(${x * .05}deg)`; kabel(); };
+    e.addEventListener('dragstart', ev => ev.preventDefault());
+    e.addEventListener('pointerdown', ev => { m = { x: ev.clientX - x, y: ev.clientY - y }; e.setPointerCapture(ev.pointerId); });
+    e.addEventListener('pointermove', ev => { if (m) { x = jepit(ev.clientX - m.x, -110, 110); y = jepit(ev.clientY - m.y, -90, 90); taruh(); } });
     const lepas = () => { if (!m) return; m = null; let vx = 0, vy = 0; const balik = () => { if (m) return; vx = (vx - x * .09) * .78; vy = (vy - y * .09) * .78; x += vx; y += vy; if (Math.abs(x) + Math.abs(y) + Math.abs(vx) + Math.abs(vy) < .3) { x = y = 0; taruh(); return; } taruh(); requestAnimationFrame(balik); }; balik(); };
     e.addEventListener('pointerup', lepas); e.addEventListener('pointercancel', lepas);
   });
 }
 
-/* Drama: garis jadi linimasa yang bisa digeser */
-const waktu = $('.waktu');
-if (waktu) {
-  const v = $('.layar video'); let geser = false;
+/* 6. Drama: linimasa */
+{
+  const waktu = $('.waktu'), v = $('.layar video'); let geser = false;
   const ke = ev => { const r = waktu.getBoundingClientRect(), p = jepit((ev.clientX - r.left) / r.width); waktu.style.setProperty('--w', p * 100 + '%'); if (v.duration) v.currentTime = p * v.duration; else v.load(); };
   waktu.addEventListener('pointerdown', ev => { geser = true; waktu.setPointerCapture(ev.pointerId); v.pause(); ke(ev); });
   waktu.addEventListener('pointermove', ev => { if (geser) ke(ev); });
-  waktu.addEventListener('pointerup', () => { geser = false; if (gerak) v.play().catch(() => {}); });
+  for (const n of ['pointerup', 'pointercancel']) waktu.addEventListener(n, () => { if (!geser) return; geser = false; if (gerak) v.play().catch(() => {}); });
   v.addEventListener('timeupdate', () => { if (!geser && v.duration) waktu.style.setProperty('--w', v.currentTime / v.duration * 100 + '%'); });
 }
 
-/* Cuplikan tanpa suara */
-if (gerak) {
-  const lihat = new IntersectionObserver(d => d.forEach(m => m.isIntersecting ? m.target.play().catch(() => {}) : m.target.pause()), { threshold: .2 });
-  $$('.putar video').forEach(v => lihat.observe(v));
+/* 7. Cahaya mengikuti kursor, TV menoleh, foto bergeser */
+if (gerak && tetikus) {
+  $$('.kotak').forEach(k => k.addEventListener('pointermove', ev => { const r = k.getBoundingClientRect(); k.style.setProperty('--kx', ev.clientX - r.left + 'px'); k.style.setProperty('--ky', ev.clientY - r.top + 'px'); }));
+  $$('.tv').forEach(k => {
+    k.addEventListener('pointermove', ev => { const r = k.getBoundingClientRect(); k.style.setProperty('--ry', ((ev.clientX - r.left) / r.width - .5) * 22 + 'deg'); k.style.setProperty('--rx', ((ev.clientY - r.top) / r.height - .5) * -16 + 'deg'); });
+    k.addEventListener('pointerleave', () => { k.style.setProperty('--ry', '0deg'); k.style.setProperty('--rx', '0deg'); });
+  });
+  const kontak = $('.kontak'); let ax = 0, ay = 0, bx = 0, by = 0, hidup = false;
+  const ikut = () => { ax += (bx - ax) * .08; ay += (by - ay) * .08; kontak.style.setProperty('--mx', ax * 34 + 'px'); kontak.style.setProperty('--my', ay * 16 + 'px'); hidup = Math.abs(bx - ax) + Math.abs(by - ay) > .002; if (hidup) requestAnimationFrame(ikut); };
+  kontak.addEventListener('pointermove', ev => { bx = ev.clientX / innerWidth - .5; by = ev.clientY / innerHeight - .5; if (!hidup) { hidup = true; requestAnimationFrame(ikut); } });
 }
 
-/* Penampil gambar dan video */
-const kotak = $('dialog'), kv = $('video', kotak), ki = $('img', kotak), hit = $('.alat span', kotak);
+/* 8. Cuplikan tanpa suara hanya berputar saat terlihat */
+if (gerak) {
+  const lihat = new IntersectionObserver(d => d.forEach(m => { if (m.isIntersecting) m.target.play().catch(() => {}); else m.target.pause(); }), { threshold: .15 });
+  $$('.putar video, .kaca video').forEach(v => lihat.observe(v));
+  const pita = $('.dinding'); new IntersectionObserver(([m]) => pita.classList.toggle('diam', !m.isIntersecting)).observe(pita);
+}
+
+/* 9. Penampil gambar dan video */
+const kotakLihat = $('dialog'), kv = $('video', kotakLihat), ki = $('img', kotakLihat), hit = $('.alat span', kotakLihat);
 let deret = [], ke = 0;
 const tunjuk = i => {
   ke = (i + deret.length) % deret.length; const b = deret[ke], vid = b.dataset.video;
   kv.pause(); kv.hidden = !vid; ki.hidden = !!vid;
-  if (vid) { kv.src = vid; kv.play().catch(() => {}); } else { const g = $('img', b); ki.src = g.src; ki.alt = g.alt; }
-  hit.textContent = `${ke + 1} / ${deret.length}`; $$('.pindah', kotak).forEach(x => { x.hidden = deret.length < 2; }); hit.hidden = deret.length < 2;
+  if (vid) { kv.src = vid; kv.play().catch(() => {}); } else { kv.removeAttribute('src'); const g = $('img', b); ki.src = g.currentSrc || g.src; ki.alt = g.alt; }
+  hit.textContent = `${ke + 1} / ${deret.length}`; const satu = deret.length < 2; hit.hidden = satu; $$('.pindah', kotakLihat).forEach(x => { x.hidden = satu; });
 };
-const bukaKotak = (d, i) => { deret = d; kotak.showModal(); tunjuk(i); };
-$$('.putar').forEach(b => b.addEventListener('click', () => { const d = $$('.putar', b.closest('.isi')); bukaKotak(d, d.indexOf(b)); }));
+const bukaKotak = (d, i) => { deret = d; kotakLihat.showModal(); document.body.style.overflow = 'hidden'; tunjuk(i); };
+$$('.film').forEach(j => { const d = $$('button', j); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); });
+$('.layar').addEventListener('click', ev => bukaKotak([ev.currentTarget], 0));
+$$('.throne .foto').forEach((b, i, d) => b.addEventListener('click', () => bukaKotak(d, i)));
 $$('.jajar').forEach(j => { const d = $$('button', j); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); });
-kotak.addEventListener('close', () => { kv.pause(); kv.removeAttribute('src'); kv.load(); });
-kotak.addEventListener('click', ev => { if (ev.target === kotak) kotak.close(); });
-$('.tutup', kotak).addEventListener('click', () => kotak.close());
-$$('.pindah', kotak).forEach((b, i) => b.addEventListener('click', () => tunjuk(ke + (i ? 1 : -1))));
-kotak.addEventListener('keydown', ev => { if (ev.target === kv) return; if (ev.key === 'ArrowRight') tunjuk(ke + 1); if (ev.key === 'ArrowLeft') tunjuk(ke - 1); });
+kotakLihat.addEventListener('close', () => { if (kotakLihat.open) return; document.body.style.overflow = ''; kv.pause(); kv.removeAttribute('src'); kv.load(); });
+kotakLihat.addEventListener('click', ev => { if (ev.target === kotakLihat) kotakLihat.close(); });
+$('.tutup', kotakLihat).addEventListener('click', () => kotakLihat.close());
+$$('.pindah', kotakLihat).forEach((b, i) => b.addEventListener('click', () => tunjuk(ke + (i ? 1 : -1))));
+kotakLihat.addEventListener('keydown', ev => { if (ev.target === kv) return; if (ev.key === 'ArrowRight') tunjuk(ke + 1); if (ev.key === 'ArrowLeft') tunjuk(ke - 1); });
+{ let x0 = null; ki.addEventListener('pointerdown', ev => { x0 = ev.clientX; }); ki.addEventListener('dragstart', ev => ev.preventDefault()); addEventListener('pointerup', ev => { if (x0 !== null && kotakLihat.open && Math.abs(ev.clientX - x0) > 45) tunjuk(ke + (ev.clientX < x0 ? 1 : -1)); x0 = null; }); }
 
-/* Rak galeri dan saringan */
+/* 10. Etalase: saringan dan panah */
 $$('.rak').forEach(r => {
-  const j = $('.jajar', r); if (!j) return;
-  const [a, b] = $$('.panah button', r);
-  const cek = () => { a.disabled = j.scrollLeft < 4; b.disabled = j.scrollLeft > j.scrollWidth - j.clientWidth - 4; a.parentNode.style.visibility = a.disabled && b.disabled ? 'hidden' : ''; };
-  a.onclick = () => j.scrollBy({ left: -j.clientWidth * .8, behavior: gerak ? 'smooth' : 'auto' }); b.onclick = () => j.scrollBy({ left: j.clientWidth * .8, behavior: gerak ? 'smooth' : 'auto' });
+  const j = $('.jajar', r); if (!j) return; const [a, b] = $$('.panah button', r);
+  const cek = () => { a.disabled = j.scrollLeft < 4; b.disabled = j.scrollLeft > j.scrollWidth - j.clientWidth - 4; a.parentNode.style.display = a.disabled && b.disabled ? 'none' : ''; };
+  const geser = n => j.scrollBy({ left: n * j.clientWidth * .8, behavior: gerak ? 'smooth' : 'auto' }); a.onclick = () => geser(-1); b.onclick = () => geser(1);
   j.addEventListener('scroll', cek, { passive: true }); new ResizeObserver(cek).observe(j); cek();
 });
-$$('.saring button').forEach(b => b.addEventListener('click', () => {
-  $$('.saring button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $$('.rak').forEach(r => { r.hidden = !(b.dataset.s === 'semua' || r.dataset.k.split(' ').includes(b.dataset.s)); });
-}));
+const saring = k => {
+  $$('.saring button').forEach(x => { const ya = x.dataset.s === k; x.setAttribute('aria-pressed', ya); if (ya && x.parentNode.scrollWidth > x.parentNode.clientWidth) x.parentNode.scrollTo({ left: x.offsetLeft - x.parentNode.offsetLeft - 60, behavior: gerak ? 'smooth' : 'auto' }); });
+  const ganti = () => $$('.rak').forEach(r => { r.hidden = !(k === 'semua' || r.dataset.k.split(' ').includes(k)); r.classList.add('tampak'); });
+  if (gerak && document.startViewTransition) document.startViewTransition(ganti); else ganti();
+};
+$$('.saring button').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s); if ($('.rak-rak').getBoundingClientRect().top < 0) $('#semua').scrollIntoView({ behavior: 'auto' }); }));
+$$('.tv').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s); $('#semua').scrollIntoView({ behavior: gerak ? 'smooth' : 'auto' }); }));
 
-/* Gulir */
-const atas = $('.atas'), lembar = $$('.lembar'), paragraf = $('.tentang p'), daftar = $('.jalan');
-if (paragraf && gerak) paragraf.innerHTML = paragraf.textContent.trim().split(/\s+/).map(k => `<i>${k}</i>`).join(' ');
-const kata = $$('.tentang i');
-let lalu = scrollY, antre = false;
+/* 11. Gulir */
+const atas = $('.atas'), daftar = $('.jalur ol'), kenal = $('.kenal .naik'), tujuan = $$('.atas nav a').map(a => [a, $(a.hash)]);
+if (gerak) { const muncul = new IntersectionObserver(d => d.forEach(m => { if (m.isIntersecting) { m.target.classList.add('tampak'); muncul.unobserve(m.target); } }), { rootMargin: '0px 0px 8% 0px' }); $$('.muncul').forEach(e => muncul.observe(e)); }
+let yLalu = scrollY, antre = false;
 const gulir = () => {
-  antre = false;
-  const H = innerHeight, y = scrollY;
-  atas.classList.toggle('padat', y > H * .9);
-  if (Math.abs(y - lalu) > 6) { atas.classList.toggle('sembunyi', y > lalu && y > 80); lalu = y; }
+  antre = false; const H = innerHeight, y = scrollY;
+  atas.classList.toggle('padat', y > buka.offsetHeight - 80);
+  if (Math.abs(y - yLalu) > 6) { atas.classList.toggle('sembunyi', y > yLalu && y > 80); yLalu = y; }
+  let kini = null; for (const [a, t] of tujuan) if (t.getBoundingClientRect().top < H * .5) kini = a; if (y > akar.scrollHeight - H - 40) kini = tujuan[tujuan.length - 1][0];
+  for (const [a] of tujuan) { if (a === kini) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
   if (!gerak) return;
-  const tumpuk = lembar[0] && getComputedStyle(lembar[0]).position === 'sticky';
-  if (tumpuk) lembar.forEach((l, i) => {
-    const n = lembar[i + 1]; if (!n) return;
-    const p = jepit(1 - n.getBoundingClientRect().top / H);
-    l.style.transform = p ? `scale(${1 - p * .05})` : ''; l.style.filter = p ? `brightness(${1 - p * .3})` : '';
-  });
-  if (jalanan) {
-    const r = jalanan.getBoundingClientRect();
-    if (tumpuk) { const m = jalanan.closest('.lembar'), n = lembar[lembar.indexOf(m) + 1].getBoundingClientRect().top; jalanMotor(jepit(.35 * jepit(1 - m.getBoundingClientRect().top / H) + .65 * jepit((1.45 * H - n) / (.42 * H)))); }
-    else jalanMotor(jepit((H - r.top) / (H * .8)));
-  }
-  kabel();
-  if (daftar) { const r = daftar.getBoundingClientRect(); daftar.style.setProperty('--p', jepit((H * .8 - r.top) / r.height)); }
-  if (kata.length) { const r = paragraf.getBoundingClientRect(), n = jepit((H * .85 - r.top) / (r.height + H * .1)) * kata.length; kata.forEach((k, i) => k.classList.toggle('on', i < n)); }
+  const r = jalanan.getBoundingClientRect(); if (r.bottom > -100 && r.top < H + 100) majuMotor(halus(jepit((H * 1.0 - r.bottom + r.height * .35) / (H * .5))));
+  const q = daftar.getBoundingClientRect(); daftar.style.setProperty('--p', jepit((H * .82 - q.top) / q.height));
+  const k = kenal.getBoundingClientRect(); if (k.bottom > 0 && k.top < H) kenal.style.setProperty('--jx', (jepit((k.top + k.height / 2 - H / 2) / H, -1, 1)) * (lebar() ? 130 : 46) + 'px');
 };
 addEventListener('scroll', () => { if (!antre) { antre = true; requestAnimationFrame(gulir); } }, { passive: true });
 addEventListener('resize', gulir); addEventListener('load', gulir); gulir();
