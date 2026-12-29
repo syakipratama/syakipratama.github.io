@@ -164,7 +164,7 @@ let majuMotor = () => {};
 }
 
 /* 4. Tali ring dan garis penutup */
-senar($('.throne'), $('.throne .senar'), (t, W, H) => t.forEach((x, i) => { const y = lebar() ? .56 + i * .105 : .5 + i * .1; x.atur(-20, H * (y + .02), W + 20, H * y, H * .012); }));
+senar($('.throne'), $('.throne .senar'), (t, W, H) => t.forEach((x, i) => { const s = $('.throne .sudut'), tepi = s.offsetLeft + s.offsetWidth / 2, y = H * ((lebar() ? .56 : .5) + i * .09); x.atur(tepi, y, W - tepi, y, H * .012); }));
 $$('.jemur').forEach(j => senar(j, $('.senar', j), (t, W) => t[0].atur(-20, 26, W + 20, 26, 9)));
 senar($('.kontak'), $('.kontak > .senar'), (t, W, H) => t[0].atur(-20, H * .6, W + 20, H * .52, H * .03));
 
@@ -254,6 +254,16 @@ const saring = k => {
 $$('.saring button').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s); if ($('.rak-rak').getBoundingClientRect().top < 0) $('#semua').scrollIntoView({ behavior: 'auto' }); }));
 $$('.tv').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s); $('#semua').scrollIntoView({ behavior: gerak ? 'smooth' : 'auto' }); }));
 
+/* Deretan bisa ditarik dengan tetikus; di layar sentuh digeser jari seperti biasa */
+$$('.deret-s, .film, .jajar').forEach(j => {
+  let m = null, tergeser = false;
+  j.addEventListener('dragstart', ev => ev.preventDefault());
+  j.addEventListener('pointerdown', ev => { tergeser = false; if (ev.pointerType === 'mouse' && ev.button === 0 && j.scrollWidth > j.clientWidth + 1) m = { x: ev.clientX, s: j.scrollLeft }; });
+  addEventListener('pointermove', ev => { if (!m) return; const dx = ev.clientX - m.x; if (!tergeser && Math.abs(dx) < 6) return; tergeser = true; j.style.scrollSnapType = 'none'; j.scrollLeft = m.s - dx; });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (m) { m = null; j.style.scrollSnapType = ''; } });
+  j.addEventListener('click', ev => { if (tergeser) { tergeser = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
+});
+
 /* 11. Gulir */
 const atas = $('.atas'), daftar = $('.jalur ol'), kenal = $('.kenal .naik'), tujuan = $$('.atas nav a').map(a => [a, $(a.hash)]);
 if (gerak) { const muncul = new IntersectionObserver(d => d.forEach(m => { if (m.isIntersecting) { m.target.classList.add('tampak'); muncul.unobserve(m.target); } }), { rootMargin: '0px 0px 8% 0px' }); $$('.muncul').forEach(e => muncul.observe(e)); }
@@ -271,3 +281,14 @@ const gulir = () => {
 };
 addEventListener('scroll', () => { if (!antre) { antre = true; requestAnimationFrame(gulir); } }, { passive: true });
 addEventListener('resize', gulir); addEventListener('load', gulir); gulir();
+
+/* Website Throne: ganti halaman di layar laptop */
+{
+  const s = $('.situs'), tombol = $$('.pilih button', s), layar = $$('.monitor img', s); let kini = 0, sendiri = null;
+  const buka = i => { kini = i; tombol.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); layar.forEach((g, k) => { g.classList.toggle('kini', k === i); g.setAttribute('aria-hidden', k !== i); }); };
+  const henti = () => { clearInterval(sendiri); sendiri = null; };
+  buka(0); let dipilih = false;
+  tombol.forEach((b, i) => b.addEventListener('click', () => { dipilih = true; henti(); buka(i); }));
+  if (gerak) new IntersectionObserver(([m]) => { henti(); if (m.isIntersecting && !dipilih) sendiri = setInterval(() => buka((kini + 1) % layar.length), 3800); }, { threshold: .3 }).observe(s);
+  if (gerak && tetikus) { const g = $('.gawai', s); s.addEventListener('pointermove', ev => { const r = s.getBoundingClientRect(); g.style.setProperty('--ry', ((ev.clientX - r.left) / r.width - .5) * 10 + 'deg'); g.style.setProperty('--rx', ((ev.clientY - r.top) / r.height - .5) * -7 + 'deg'); }); s.addEventListener('pointerleave', () => { g.style.setProperty('--ry', '0deg'); g.style.setProperty('--rx', '0deg'); }); }
+}
