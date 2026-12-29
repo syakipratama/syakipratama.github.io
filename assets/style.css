@@ -305,6 +305,40 @@ dialog [hidden]{display:none!important}
  .kontak .halo{width:44vw}.kontak .dua-jari{margin-top:7rem}
 }
 @media(max-width:799px){.alat{gap:.3rem}.alat button{padding:.4rem .62rem;font-size:.95rem}.alat span{min-width:3.1rem}}
+/* potret tajam di akhir pembuka: foto asli menggantikan tekstur 3D */
+.badan-datar{display:block;opacity:var(--akhir,0);pointer-events:none}
+@media(max-width:799px){.badan-datar{-webkit-mask:linear-gradient(to top,transparent,#000 16%);mask:linear-gradient(to top,transparent,#000 16%)}}
+
+/* lemari pajang kayu: mahkota, tiang, sekat, papan rak, laci, dan kaki */
+.etalase{--serat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .14' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .05 0 0 0 0 .01 1.8 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='600' height='300' filter='url(%23a)'/%3E%3C/svg%3E");--serat-tegak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='600'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.14 .006' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .05 0 0 0 0 .01 1.8 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='300' height='600' filter='url(%23a)'/%3E%3C/svg%3E");
+ --tiang:clamp(10px,1.9vw,28px);--lebih:clamp(6px,1.1vw,16px);padding-top:clamp(4rem,9vh,5.5rem);padding-bottom:5.5rem;
+ background:linear-gradient(#0000 calc(100% - 92px),#01061f calc(100% - 92px),#12298F calc(100% - 88px),#040A2C),radial-gradient(70% 28rem at 50% 0,#1640E0,transparent),#040A2C}
+.etalase::before{content:"";position:absolute;left:3%;right:3%;bottom:30px;height:30px;border-radius:50%;background:#01041a;filter:blur(12px)}
+.lemari{position:relative;border-radius:0;padding:0 var(--tiang) var(--tiang);background:var(--serat-tegak),linear-gradient(90deg,#B06C35,#8A4E24 var(--tiang),#8A4E24 calc(100% - var(--tiang)),#6B3816);box-shadow:inset 2px 0 0 #FFD9A066,inset -2px 0 0 #2B140799,0 30px 60px -10px #01041a}
+.lemari::before{content:"";position:absolute;z-index:2;left:calc(var(--lebih)*-1);right:calc(var(--lebih)*-1);top:-38px;height:40px;border-radius:5px 5px 2px 2px;background:linear-gradient(#F0BE82 0 2px,#C27F43 3px 12px,#4A230C 13px 15px,#D2934F 16px,#8A4E24 28px,#3A1A08 30px,#A8662F 32px,#6B3816),#8A4E24;box-shadow:0 9px 12px -3px #1a0a02b3}
+.lemari::after{content:"";position:absolute;left:calc(var(--lebih)*-1);right:calc(var(--lebih)*-1);bottom:-44px;height:44px;background:linear-gradient(#E0A766 0 2px,#A8662F 3px,#7A421C 22px,#3A1A08 24px) 0 0/100% 24px no-repeat,linear-gradient(90deg,#A8662F,#5A2D10) 2.5% 100%/clamp(34px,6vw,84px) 20px no-repeat,linear-gradient(90deg,#A8662F,#5A2D10) 97.5% 100%/clamp(34px,6vw,84px) 20px no-repeat}
+.papan-nama{border-radius:0;margin:0 calc(var(--tiang)*-1);padding-inline:calc(var(--tiang) + .5rem);background:var(--serat),linear-gradient(#A5622E,#7F4620);color:#FFF1D2;box-shadow:inset 0 -2px 0 #3A1A08,inset 0 -4px 0 #D2934F80,0 10px 14px -6px #1a0a02cc}
+.papan-nama h2{text-shadow:0 2px 2px #2B1407}.papan-nama p{color:#FFE6BC}
+.papan-nama>img{box-shadow:0 0 0 3px #F3CF7E,0 0 0 5px #7A5218,0 6px 8px #2B1407}
+.saring button{color:#FFF1D2;text-shadow:0 1px 1px #2B1407}.saring button:hover{background:#2B140766}
+.saring button[aria-pressed=true]{color:#2B1407;text-shadow:none;background:linear-gradient(#FFE9AE,#EDBB4C);box-shadow:inset 0 1px 0 #fff9,0 3px 5px #2B140799}
+.saring button:focus-visible{outline-color:#fff}
+.rak-rak{margin-top:0;padding-top:var(--tiang);gap:clamp(10px,1.2vw,18px)}
+.rak{position:relative;border-radius:2px;background:repeating-linear-gradient(90deg,#01061f59 0 2px,#ffffff0f 2px 3px,transparent 3px 84px),linear-gradient(#1C40AE,#0A1A5E 70%,#071145);box-shadow:0 0 0 2px #2B1407,0 0 0 3px #D2934F80}
+.rak::before{content:"";position:absolute;inset:0 0 auto;height:78%;pointer-events:none;background:linear-gradient(#FFF6DC 0 4px,#0000 5px),radial-gradient(62% 90% at 50% 0,#FFD98Ab3,#FFC76133 55%,transparent 78%);transition:opacity 1s .15s}
+.rak::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 14px 0 16px -10px #01041acc,inset -14px 0 16px -10px #01041acc}
+.gerak .rak.muncul{opacity:1;transform:none}
+.jajar,.lembar-kerja{position:relative;padding-top:clamp(1.7rem,2.4vw,2.3rem);transition:opacity .9s}
+.gerak .rak.muncul:not(.tampak)::before{opacity:0}.gerak .rak.muncul:not(.tampak) :is(.jajar,.lembar-kerja){opacity:.2}
+.jajar button{border-radius:4px 4px 1px 1px;box-shadow:0 0 0 1px #ffffff4d,7px -3px 14px #01041a99}
+.bibir{z-index:1;min-height:104px;padding:32px clamp(1rem,1.5vw,1.4rem) 16px;background:linear-gradient(#2B1407,#A8662F 4px,#EDB878 10px,#C98A4C 11px,#8A4E24 19px,#1f0d04 20px,#1f0d0400 27px),var(--serat),linear-gradient(#9C5C2B,#74401B);box-shadow:none}
+.bibir::before{content:"";position:absolute;inset:25px 7px 8px;border-radius:3px;pointer-events:none;box-shadow:inset 0 0 0 1px #2B1407cc,inset 0 2px 0 1px #E0A76699,inset 0 -3px 0 1px #3A1A0899}
+.bibir>*{position:relative}
+.bibir>div:first-child{min-width:0;padding:.4rem .85rem .45rem;border-radius:4px;color:#2B1407;background:linear-gradient(#FFF6DF,#F1DAA6);box-shadow:0 0 0 2px #B98A34,0 3px 5px #1f0d04b3}
+.bibir p{color:#5A3413}
+.panah{gap:.5rem}
+.panah button,.panah button:hover{border-radius:50%;color:#3A1F06;background:radial-gradient(circle at 35% 28%,#FFF3C9,#E9B84E 45%,#9A6A1C);box-shadow:0 1px 0 #fff6 inset,0 5px 7px #1f0d04cc}
+.panah button:hover{filter:brightness(1.1)}.panah button:disabled{opacity:.5;filter:none;background:radial-gradient(circle at 35% 28%,#FFF3C9,#E9B84E 45%,#9A6A1C)}
 @media(max-width:350px){.alat button{padding:.4rem .5rem;font-size:.88rem}}
 /* tali berpilin */
 .senar .pilin{stroke-opacity:.85}
@@ -327,3 +361,5 @@ dialog [hidden]{display:none!important}
  .surat{flex:none;width:calc(var(--a)*215px);scroll-snap-align:start}
  .surat:has(.kertas){min-width:158px}
 }
+/* dua rak per baris di dalam tiang lemari */
+@media(min-width:800px){.rak{flex-basis:calc(var(--n)*186px)}}

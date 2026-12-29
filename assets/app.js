@@ -73,7 +73,7 @@ const buka = $('.buka');
     /* titik genggam pada foto: tali masuk di sisi jempol, keluar di bawah kelingking; ujungnya tertutup jari */
     const k = kotak, s = k.w / 1024, X = v => k.x + v * s, Y = v => k.y + v * s;
     tali[0].atur(-30, Y(738) + H * .05, X(334), Y(738), H * .012); tali[1].atur(X(368), Y(800), X(792), Y(772), H * .075); tali[2].atur(X(818), Y(716), W + 30, Y(716) - H * .05, H * .012);
-    for (const [q, v] of [['width', k.w], ['height', k.h], ['left', k.x], ['top', k.y]]) { tangan.style[q] = v + 'px'; if (!dunia) datar.style[q] = v + 'px'; }
+    for (const [q, v] of [['width', k.w], ['height', k.h], ['left', k.x], ['top', k.y]]) { tangan.style[q] = v + 'px'; datar.style[q] = v + 'px'; }
     if (lebar()) {
       const kiri = X(286) - sisi - 14, kanan = W - sisi - X(868) - 16, f = Math.min(kiri / 5.3, kanan / 7.35);
       teks.forEach(t => t.setAttribute('font-size', f.toFixed(1)));
@@ -84,7 +84,7 @@ const buka = $('.buka');
   let jumlah = 0, cacah = 0;
   const pantau = ms => {
     jumlah += ms; if (++cacah < 40) return; const rata = jumlah / cacah; jumlah = cacah = 0;
-    if (rata > 30 && dunia.mutu > .5) { dunia.mutu = Math.max(.5, dunia.mutu * .72); dunia.ukur(); }
+    if (rata > 30 && dunia.mutu > .8) { dunia.mutu = Math.max(.8, dunia.mutu * .72); dunia.ukur(); }
     else if (rata > 85) { dunia = null; akar.classList.add('datar'); ukur(); }
   };
   const bingkai = t => {
