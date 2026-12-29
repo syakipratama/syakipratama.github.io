@@ -206,8 +206,8 @@ let majuMotor = () => {};
     dari.style.cssText = `left:${s}px;top:${a - (lebar() ? 44 : 38)}px`; ke.style.top = b + (lebar() ? 24 : 15) + 'px'; majuMotor(p0);
   };
   majuMotor = p => {
-    p0 = p; const w = motor.clientWidth, h = w * 514 / 600, W = jalanan.clientWidth, l = W * .05 + p * (W * .9 - w) + w * .5 + 20, g = garis[0];
-    const q = g.getPointAtLength(jepit(l, 0, L)), r = g.getPointAtLength(jepit(l + w * .3, 0, L)), k = g.getPointAtLength(jepit(l - w * .3, 0, L));
+    p0 = p; const w = motor.clientWidth, h = w * 634 / 720, W = jalanan.clientWidth, l = W * .05 + p * (W * .9 - w) + w * .5 + 20, g = garis[0];
+    const q = g.getPointAtLength(jepit(l, 0, L)), r = g.getPointAtLength(jepit(l + w * .36, 0, L)), k = g.getPointAtLength(jepit(l - w * .36, 0, L));
     motor.style.transformOrigin = '50% 100%'; motor.style.transform = `translate(${q.x - w / 2}px,${(r.y + k.y) / 2 - h + 1}px) rotate(${Math.atan2(r.y - k.y, r.x - k.x)}rad)`;
     dari.style.opacity = jepit((p - .22) / .1); angka.textContent = (Math.round((2000 + 9000 * p) / 100) * 100).toLocaleString('id-ID');
   };

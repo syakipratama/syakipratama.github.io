@@ -464,3 +464,13 @@ dialog [hidden]{display:none!important}
  .kipas-isi{height:118vw;max-height:640px}.kipas{margin-inline:-1.25rem;overflow:hidden}
  .angka-ig b{font-size:24vw}
 }
+
+/* Vespa di tali: sorot lampu dan ayunan suspensi */
+.jalanan .motor{display:block;aspect-ratio:720/634;filter:none;width:clamp(120px,12.4vw,190px)}
+.motor img{display:block;width:100%;height:auto;max-width:none;filter:drop-shadow(0 5px 3px #6b420088);transform-origin:50% 100%}
+.motor i{position:absolute;left:80%;top:-13%;width:120%;height:62%;pointer-events:none;background:radial-gradient(closest-side at 0 37%,#fffbe6,#fff6c900);background:linear-gradient(90deg,#fffce8e6,#fff3b000 92%);clip-path:polygon(0 32%,100% 0,100% 100%,0 46%);filter:blur(3px)}
+.gerak .tampak .motor img{animation:suspensi .9s ease-in-out infinite alternate}@keyframes suspensi{from{transform:none}to{transform:translateY(-1.5px) rotate(-.7deg)}}
+@media(max-width:799px){.jalanan .motor{width:122px}}
+@media(min-width:800px){.scm{padding-bottom:clamp(11.5rem,18.5vw,17rem)!important}.jalanan{height:clamp(11.5rem,18.5vw,17rem)}.jalanan .motor{width:clamp(118px,11.6vw,178px)}}
+@media(max-width:799px){.film{padding-bottom:3.5rem;margin-bottom:-2rem}}
+@media(max-width:380px){.jalanan .ke{font-size:1.2rem}}
