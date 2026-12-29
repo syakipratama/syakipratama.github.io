@@ -284,6 +284,7 @@ const bukaKotak = (d, i) => { deret = d; kotakLihat.showModal(); document.body.s
 $$('.film').forEach(j => { const d = $$('button', j); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); });
 $('.layar').addEventListener('click', ev => bukaKotak([ev.currentTarget], 0));
 $$('.throne .foto').forEach((b, i, d) => b.addEventListener('click', () => bukaKotak(d, i)));
+{ const d = $$('.ss'); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); }
 { const d = $$('.surat'); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); }
 $$('.jajar').forEach(j => { const d = $$('button', j); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); });
 kotakLihat.addEventListener('close', () => { if (kotakLihat.open) return; document.body.style.overflow = ''; kv.pause(); kv.removeAttribute('src'); kv.load(); });

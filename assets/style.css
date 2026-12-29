@@ -489,3 +489,17 @@ dialog [hidden]{display:none!important}
 @media(hover:hover){.tuts:hover span{transform:translateY(-3px)}}
 .tuts:active span{transform:translateY(-1px)}
 @media(max-width:900px){.ahli{grid-template-columns:minmax(0,1fr)}}
+/* Instagram Throne: bukti dari dasbor */
+.tumbuh,.sela{grid-column:1/-1}
+.tumbuh{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(1.5rem,3vw,3rem);align-items:stretch}
+.tumbuh-kiri{display:flex;flex-direction:column;min-width:0}
+.bukti{min-width:0;align-self:center}
+.bukti>p{max-width:none;margin-top:1rem;color:#FFD9DE;font-size:1rem}
+.deret-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.6rem,1.1vw,1.1rem)}
+.ss{display:block;padding:0;background:none;color:#fff;text-align:center;cursor:zoom-in;transition:transform .35s var(--luwes)}
+.ss:nth-child(odd){transform:translateY(12px)}.ss:nth-child(even){transform:translateY(-12px)}
+.ss .hp{padding:clamp(3px,.4vw,6px)}.ss .hp img{display:block;height:auto;aspect-ratio:720/1392;object-fit:cover}
+.ss b{display:block;margin-top:.7rem;font-weight:620;font-size:1rem}
+@media(hover:hover){.ss:hover{transform:translateY(-16px) scale(1.03)}}
+@media(max-width:1000px){.tumbuh{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:799px){.deret-b{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-1.25rem;padding:.5rem 1.25rem 1rem;scrollbar-width:none}.deret-b::-webkit-scrollbar{display:none}.ss,.ss:nth-child(n){flex:none;width:56vw;max-width:260px;scroll-snap-align:center;transform:none}}
