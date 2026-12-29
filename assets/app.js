@@ -28,6 +28,7 @@ class Tali {
     let [x, y] = p(0), s = `M${x.toFixed(1)} ${y.toFixed(1)}`;
     for (let i = 1; i < this.n - 1; i++) { const a = p(i), b = p(i + 1); s += `Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`; }
     [x, y] = p(this.n - 1); s += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+    if (s === this.terakhir) return; this.terakhir = s;
     for (const e of this.paths) e.setAttribute('d', s);
     if (!this.pilin) return;
     /* pilinan: garis miring pendek mengikuti arah tali */
@@ -59,47 +60,55 @@ function senar(wadah, svg, tata) {
 /* 1. Pembuka */
 const buka = $('.buka');
 (() => {
-  const pentas = $('.pentas'), kanvas = $('canvas', pentas), tangan = $('.tangan'), svg = $('.senar', pentas), simpul = $('.simpul', svg), teks = $$('text', svg), jala = $('.pegang', pentas), benda = $$('.benda', pentas), datar = $('.badan-datar', pentas);
+  const pentas = $('.pentas'), kanvas = $('canvas', pentas), tangan = $('.tangan'), svg = $('.senar', pentas), simpul = $('.simpul', svg), teks = $$('text', svg), nama = $('.nama', pentas), kilau = $('#kilau', svg), jala = $('.pegang', pentas), benda = $$('.benda', pentas), datar = $('.badan-datar', pentas);
   const tali = $$('.tl', svg).map(g => new Tali($$('path', g)));
+  /* dua lapis di belakang tiap kata memberi ketebalan pada huruf */
+  const lapis = teks.flatMap(t => ['dalam', 'tengah'].map(k => { const c = t.cloneNode(true); c.setAttribute('class', k); t.before(c); return [t, c]; }));
   let dunia = null;
   try { dunia = pusaran(kanvas, { atlas: lebar() ? 'assets/img/atlas.webp' : 'assets/img/atlas-s.webp', badan: 'assets/img/badan.webp' }); } catch { dunia = null; }
-  let W, H, sisi, kotak = null, putar = .3, laju = 0, tarik = null, senarPegang = false, e = gerak ? 0 : 1, mx = 0, my = 0, tx = 0, ty = 0, mulai = 0, jalan = false, lalu = 0, sapa = false, lihat = false;
+  let W, H, sisi, kotak = null, putar = .3, orbit = 0, orbitTuju = 0, kunci = '', laju = 0, tarik = null, senarPegang = false, e = gerak ? 0 : 1, mx = 0, my = 0, tx = 0, ty = 0, mulai = 0, jalan = false, lalu = 0, sapa = false, lihat = false;
   const ukur = () => {
     W = pentas.clientWidth; H = pentas.clientHeight; sisi = parseFloat(getComputedStyle($('.akhir')).left) || 16;
-    if (dunia) dunia.ukur();
-    else { const h = lebar() ? H * 1.03 : Math.min(H * .86, W * 1.62), w = h / 1.5; kotak = { x: (W - w) / 2 - (lebar() ? W * .04 : 0), y: lebar() ? H * .05 : H * .09, w, h }; }
+    /* layar lebar: nama di kiri dan kanan foto; layar tegak: nama di atas kepala */
+    const tegak = W / H < 1.25; pentas.classList.toggle('tegak', tegak); const atas = tegak ? nama.offsetTop + nama.offsetHeight + 10 : 0; kunci = '';
+    if (dunia) { dunia.atas = atas; dunia.ukur(); }
+    else { const h = lebar() ? H * 1.03 : Math.min(H * .86, W * 1.62), w = h / 1.5; kotak = { x: (W - w) / 2 - (lebar() ? W * .04 : 0), y: atas || (lebar() ? H * .05 : H * .09), w, h }; }
   };
   const tata = () => {
     /* titik genggam pada foto: tali masuk di sisi jempol, keluar di bawah kelingking; ujungnya tertutup jari */
+    const baru = [kotak.x, kotak.y, kotak.w, W, H].map(v => v.toFixed(1)).join(); if (baru === kunci) return; kunci = baru;
     const k = kotak, s = k.w / 1024, X = v => k.x + v * s, Y = v => k.y + v * s;
     tali[0].atur(-30, Y(738) + H * .05, X(334), Y(738), H * .012); tali[1].atur(X(368), Y(800), X(792), Y(772), H * .075); tali[2].atur(X(818), Y(716), W + 30, Y(716) - H * .05, H * .012);
     for (const [q, v] of [['width', k.w], ['height', k.h], ['left', k.x], ['top', k.y]]) { tangan.style[q] = v + 'px'; datar.style[q] = v + 'px'; }
-    if (lebar()) {
-      const kiri = X(286) - sisi - 14, kanan = W - sisi - X(868) - 16, f = Math.min(kiri / 5.3, kanan / 7.35);
-      teks.forEach(t => t.setAttribute('font-size', f.toFixed(1)));
-      teks[0].firstElementChild.setAttribute('startOffset', sisi + 30 + Math.max(0, kiri - f * 5.3)); teks[1].firstElementChild.setAttribute('startOffset', 50 * s + 16);
+    if (!pentas.classList.contains('tegak')) {
+      /* huruf hanya memakai ruang di luar bingkai foto, jadi tidak pernah menimpa badan */
+      const kiri = X(0) - sisi - 14, kanan = W - sisi - X(1024) - 16;
+      teks.forEach(t => t.setAttribute('font-size', 100)); const p = teks.map(t => (t.getComputedTextLength() || 400) / 100), pk = Math.max(p[0], p[1]), pn = Math.max(p[2], p[3]);
+      const f = Math.max(12, Math.min(kiri / pk, kanan / pn, H * .17));
+      teks.forEach((t, i) => { t.setAttribute('font-size', f.toFixed(1)); t.firstElementChild.setAttribute('startOffset', i < 2 ? sisi + 30 + Math.max(0, kiri - f * pk) : 206 * s + 16); });
+      lapis.forEach(([t, c]) => { c.setAttribute('font-size', f.toFixed(1)); c.firstElementChild.setAttribute('startOffset', t.firstElementChild.getAttribute('startOffset')); });
     }
   };
   /* perangkat lambat: turunkan ketajaman 3D bertahap, terakhir pakai latar diam */
   let jumlah = 0, cacah = 0;
   const pantau = ms => {
     jumlah += ms; if (++cacah < 40) return; const rata = jumlah / cacah; jumlah = cacah = 0;
-    if (rata > 30 && dunia.mutu > .8) { dunia.mutu = Math.max(.8, dunia.mutu * .72); dunia.ukur(); }
+    if (rata > 23 && dunia.mutu > .65) { dunia.mutu = Math.max(.65, dunia.mutu * .8); dunia.ukur(); }
     else if (rata > 85) { dunia = null; akar.classList.add('datar'); ukur(); }
   };
   const bingkai = t => {
     const mentah = lalu ? t - lalu : 0, dt = Math.min(50, mentah || 16); lalu = t; if (dunia && mentah > 0 && mentah < 400) pantau(mentah);
     const r = buka.getBoundingClientRect(), p = gerak ? jepit(-r.top / Math.max(1, r.height - H)) : 1;
     const sasaran = halus(jepit((p - .02) / .7)); e += (sasaran - e) * (1 - Math.pow(.86, dt / 16)); if (Math.abs(sasaran - e) < .0006) e = sasaran;
-    if (gerak) { if (!tarik) { putar += dt * .00013 + laju * dt; laju *= Math.pow(.95, dt / 16); } mx += (tx - mx) * .06; my += (ty - my) * .06; }
-    if (dunia) { dunia.gambar(e, putar, mx, my, gerak ? 1 - Math.pow(1 - jepit((t - mulai) / 1900), 4) : 1); kotak = dunia.kotak(); }
+    if (gerak) { if (!tarik) { putar += dt * .00013; orbitTuju += laju * dt; laju *= Math.pow(.965, dt / 16); } orbit += (orbitTuju - orbit) * (1 - Math.pow(.7, dt / 16)); mx += (tx - mx) * .06; my += (ty - my) * .06; }
+    if (dunia) { dunia.gambar(e, putar, mx, my, gerak ? 1 - Math.pow(1 - jepit((t - mulai) / 1900), 4) : 1, orbit); kotak = dunia.kotak(); }
     const ujung = jepit((e - .9) / .1);
     pentas.style.setProperty('--maju', dunia ? p : 1); pentas.style.setProperty('--akhir', dunia ? ujung : 1);
-    pentas.classList.toggle('ujung', !dunia || e > .55);
-    benda.forEach((b, i) => { const a = t * .0006 + i * 1.7, z = 1 + i * .22; b.style.transform = `translate(${mx * -26 * z}px,${(gerak ? Math.sin(a) * 12 : 0) + my * -18 * z}px) rotate(${(gerak ? Math.sin(a * .8) * 9 : 0) + (i - 1.5) * 9}deg)`; b.style.opacity = jepit(1 - p * 3.4); });
+    pentas.classList.toggle('ujung', !dunia || e > .55); tangan.style.opacity = dunia ? ujung : 1;
+    benda.forEach((b, i) => { if (p > .32) { b.style.opacity = 0; return; } const a = t * .0006 + i * 1.7, z = 1 + i * .22; b.style.transform = `translate(${mx * -26 * z}px,${(gerak ? Math.sin(a) * 12 : 0) + my * -18 * z}px) rotate(${(gerak ? Math.sin(a * .8) * 9 : 0) + (i - 1.5) * 9}deg)`; b.style.opacity = jepit(1 - p * 3.4); });
     if (ujung > 0 || !dunia) {
       tata(); if (gerak) tali.forEach(x => x.langkah()); else tali.forEach(x => x.gambar());
-      tangan.style.opacity = dunia ? ujung : 1;
+      if (!pentas.classList.contains('tegak')) kilau.setAttribute('gradientTransform', `translate(${(W * (gerak ? .5 - .62 * Math.cos(t * .0007) + mx * .5 : .2)).toFixed(0)} ${(H * .35).toFixed(0)})`);
       const x = (tali[1].ax + tali[1].bx) / 2, y = tali[1].y(x); simpul.setAttribute('transform', `translate(${x} ${y})`); jala.style.transform = `translate(${x - 44}px,${y - 44}px)`;
       if (ujung > .985 && !sapa && gerak) { sapa = true; tali[0].petik(tali[0].bx * .5, -7); tali[1].petik(x, 9); tali[2].petik((tali[2].ax + tali[2].bx) / 2, -7); }
       if (e < .8) sapa = false;
@@ -120,10 +129,10 @@ const buka = $('.buka');
   pentas.addEventListener('pointerdown', ev => { if (ev.target.closest('a') || ev.target === jala) return; tarik = { x: ev.clientX, t: ev.timeStamp }; laju = 0; });
   addEventListener('pointermove', ev => {
     if (senarPegang) { const r = pentas.getBoundingClientRect(); tali[1].pegang = { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
-    if (!tarik) return; const dx = ev.clientX - tarik.x, dt = Math.max(1, ev.timeStamp - tarik.t); putar += dx * .0042; laju = jepit(dx * .0042 / dt, -.006, .006); tarik = { x: ev.clientX, t: ev.timeStamp };
+    if (!tarik) return; const dx = ev.clientX - tarik.x, dt = Math.max(1, ev.timeStamp - tarik.t); const sudut = dx * Math.PI * 2 / Math.max(320, W * .9); /* satu usapan selebar layar = satu putaran penuh */ orbitTuju += sudut; laju = campur(laju, jepit(sudut / dt, -.01, .01), .5); tarik = { x: ev.clientX, t: ev.timeStamp };
   });
   jala.addEventListener('pointerdown', ev => { senarPegang = true; ev.preventDefault(); const r = pentas.getBoundingClientRect(); tali[1].pegang = { x: ev.clientX - r.left, y: ev.clientY - r.top }; });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { tarik = null; if (senarPegang) { senarPegang = false; tali[1].pegang = null; } });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, ev => { if (tarik && ev.timeStamp - tarik.t > 90) laju = 0; tarik = null; if (senarPegang) { senarPegang = false; tali[1].pegang = null; } });
 })();
 
 /* 2. SosMon: rumus Performance Score */
@@ -214,6 +223,9 @@ if (gerak && tetikus) {
 if (gerak) {
   const lihat = new IntersectionObserver(d => d.forEach(m => { if (m.isIntersecting) m.target.play().catch(() => {}); else m.target.pause(); }), { threshold: .15 });
   $$('.putar video, .kaca video').forEach(v => lihat.observe(v));
+  /* animasi di bagian yang tidak terlihat berhenti dulu */
+  const istirahat = new IntersectionObserver(d => d.forEach(m => m.target.classList.toggle('jeda', !m.isIntersecting)), { rootMargin: '120px 0px' });
+  $$('#isi > section').forEach(s => istirahat.observe(s));
   const pita = $('.dinding'); new IntersectionObserver(([m]) => pita.classList.toggle('diam', !m.isIntersecting)).observe(pita);
 }
 
@@ -246,13 +258,42 @@ $$('.rak').forEach(r => {
   const geser = n => j.scrollBy({ left: n * j.clientWidth * .8, behavior: gerak ? 'smooth' : 'auto' }); a.onclick = () => geser(-1); b.onclick = () => geser(1);
   j.addEventListener('scroll', cek, { passive: true }); new ResizeObserver(cek).observe(j); cek();
 });
-const saring = k => {
+/* Rak seperti laci: satu terbuka, yang lain tinggal papan namanya */
+const setelRak = (r, ya) => { r.classList.toggle('terbuka', ya); const t = $('.kenop', r); t.setAttribute('aria-expanded', ya); t.setAttribute('aria-label', `${ya ? 'Tutup' : 'Buka'} rak ${$('h3', r).textContent}`); };
+const gerakRak = (r, dari, ke) => r.animate([{ height: dari + 'px' }, { height: ke + 'px' }], { duration: 620, easing: 'cubic-bezier(.16,1,.3,1)' });
+const klikRak = r => {
+  const papan = $('.bibir', r); r.getAnimations().forEach(a => a.cancel());
+  if (r.classList.contains('terbuka')) {
+    if (!gerak) { setelRak(r, false); return; }
+    const a = gerakRak(r, r.offsetHeight, papan.offsetHeight); a.onfinish = () => setelRak(r, false); return;
+  }
+  const y = papan.getBoundingClientRect().top;
+  $$('.rak.terbuka').forEach(x => { x.getAnimations().forEach(a => a.cancel()); setelRak(x, false); });
+  setelRak(r, true); scrollBy({ top: papan.getBoundingClientRect().top - y, behavior: 'instant' });
+  if (!gerak) return;
+  gerakRak(r, papan.offsetHeight, r.offsetHeight);
+  $$('.jajar > button, .lembar-kerja > li', r).forEach((b, i) => b.animate([{ opacity: 0, transform: 'translate(70px,-50px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: Math.min(i, 7) * 55, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
+};
+$$('.rak').forEach(r => {
+  const papan = $('.bibir', r), t = document.createElement('button'); t.type = 'button'; t.className = 'kenop';
+  t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'; papan.append(t); setelRak(r, false);
+  papan.addEventListener('click', ev => { if (!ev.target.closest('a, .panah')) klikRak(r); });
+});
+const isiLemari = k => {
+  let pertama = true;
+  $$('.rak').forEach(r => { r.getAnimations().forEach(a => a.cancel()); r.hidden = !(k === 'semua' || r.dataset.k.split(' ').includes(k)); r.classList.add('tampak'); setelRak(r, !r.hidden && pertama); if (!r.hidden) pertama = false; });
+};
+isiLemari('desain');
+let tungguPintu;
+const saring = (k, jeda = 380) => {
   $$('.saring button').forEach(x => { const ya = x.dataset.s === k; x.setAttribute('aria-pressed', ya); if (ya && x.parentNode.scrollWidth > x.parentNode.clientWidth) x.parentNode.scrollTo({ left: x.offsetLeft - x.parentNode.offsetLeft - 60, behavior: gerak ? 'smooth' : 'auto' }); });
-  const ganti = () => $$('.rak').forEach(r => { r.hidden = !(k === 'semua' || r.dataset.k.split(' ').includes(k)); r.classList.add('tampak'); });
-  if (gerak && document.startViewTransition) document.startViewTransition(ganti); else ganti();
+  clearTimeout(tungguPintu); if (!gerak) { isiLemari(k); return; }
+  /* pintu geser menutup, isi diganti, lalu pintu terbuka */
+  const lemari = $('.rak-rak'); lemari.classList.add('tertutup');
+  tungguPintu = setTimeout(() => { isiLemari(k); tungguPintu = setTimeout(() => lemari.classList.remove('tertutup'), jeda - 300); }, 300);
 };
 $$('.saring button').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s); if ($('.rak-rak').getBoundingClientRect().top < 0) $('#semua').scrollIntoView({ behavior: 'auto' }); }));
-$$('.tv').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s); $('#semua').scrollIntoView({ behavior: gerak ? 'smooth' : 'auto' }); }));
+$$('.tv').forEach(b => b.addEventListener('click', () => { saring(b.dataset.s, 1000); $('#semua').scrollIntoView({ behavior: gerak ? 'smooth' : 'auto' }); }));
 
 /* Deretan bisa ditarik dengan tetikus; di layar sentuh digeser jari seperti biasa */
 $$('.deret-s, .film, .jajar').forEach(j => {

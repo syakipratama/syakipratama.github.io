@@ -15,7 +15,7 @@ function pusaran(kanvas, { atlas, badan, gerak }) {
     if(jenis==0){ vec2 q=abs(uv-.5)*vec2(.8,1.); vec2 d=q-vec2(.4,.5)+.055; float s=length(max(d,0.))-.055; float w=fwidth(s); float al=1.-smoothstep(-w,w,s); if(al<.02) discard;
       vec3 c=texture(t,(f.xy+vec2(mix(.012,.988,uv.x),mix(.988,.012,uv.y)))/vec2(10.,5.),k.y).rgb; float kab=clamp((jauh-k.z)/k.w,0.,1.); c=mix(c,vec3(.02,.06,.34),kab*.82);
       c+=vec3(.35,.55,1.)*smoothstep(.03,.0,-s)*.4; c+=vec3(.55,.7,1.)*pow(max(0.,1.-abs(uv.x*.8+uv.y-1.25)*2.2),3.)*.13; c*=mix(.8,1.06,uv.y); if(f.z>.5){ al*=.3*(1.-uv.y); } al*=smoothstep(.55,1.5,jauh)*k.x; o=vec4(c*al,al); }
-    else if(jenis==1){ vec4 c=texture(t,vec2(uv.x,1.-uv.y),-.9); float al=c.a*mix(smoothstep(.0,.16,uv.y),1.,f.x)*f.y; float tepi=0.; for(int i=0;i<10;i++){ float q=float(i)*.6283; tepi+=1.-texture(t,vec2(uv.x,1.-uv.y)+vec2(cos(q)*.021,sin(q)*.014),1.5).a; tepi+=1.-texture(t,vec2(uv.x,1.-uv.y)+vec2(cos(q)*.009,sin(q)*.006),.5).a; } tepi=smoothstep(0.,.62,tepi/20.); c.rgb+=vec3(.16,.36,1.)*tepi*.62*c.a; c.rgb+=vec3(.05,.14,.5)*pow(1.-uv.y,2.)*.55; if(f.z>.5) al*=.32*smoothstep(.42,.0,uv.y); if(al<.01) discard; o=vec4(c.rgb*al,al); }
+    else if(jenis==1){ vec4 c=texture(t,vec2(uv.x,1.-uv.y),-.9); float al=c.a*mix(smoothstep(.0,.16,uv.y),1.,f.x)*f.y; float tepi=0.; for(int i=0;i<6;i++){ float q=float(i)*1.0472; tepi+=1.-texture(t,vec2(uv.x,1.-uv.y)+vec2(cos(q)*.021,sin(q)*.014),1.5).a; tepi+=1.-texture(t,vec2(uv.x,1.-uv.y)+vec2(cos(q)*.009,sin(q)*.006),.5).a; } tepi=smoothstep(0.,.62,tepi/12.); c.rgb+=vec3(.16,.36,1.)*tepi*.62*c.a; c.rgb+=vec3(.05,.14,.5)*pow(1.-uv.y,2.)*.55; if(f.z>.5) al*=.32*smoothstep(.42,.0,uv.y); if(al<.01) discard; o=vec4(c.rgb*al,al); }
     else { float r=length(uv-.5)*2.; float a=pow(max(0.,1.-r),1.6)*f.x; vec3 c=mix(vec3(.08,.25,1.),vec3(.62,.82,1.),pow(max(0.,1.-r*1.6),2.)); o=vec4(c*a,a); } }`;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr);
@@ -37,11 +37,11 @@ function pusaran(kanvas, { atlas, badan, gerak }) {
     gl.uniform4f(U.f, l.no % 10, Math.floor(l.no / 10), pantul, 0); gl.uniform4f(U.k, muncul * (pantul ? 1 - e : 1), pantul ? 3 : l.d < 4 && e < .5 ? .8 : -.4, campur(sempit ? 11 : 9.5, 2.5, e), 9); gl.drawArrays(gl.TRIANGLE_STRIP, 0, N * 2 + 2);
   }
   const api = {
-    mutu: 1,
-    ukur() { const d = Math.min(devicePixelRatio || 1, 2) * api.mutu; W = kanvas.clientWidth; H = kanvas.clientHeight; kanvas.width = W * d; kanvas.height = H * d; gl.viewport(0, 0, kanvas.width, kanvas.height); },
-    gambar(e, putar, mx = 0, my = 0, muncul = 1) {
+    mutu: 1, atas: 0,
+    ukur() { const d = Math.min(devicePixelRatio || 1, 1.5) * api.mutu; W = kanvas.clientWidth; H = kanvas.clientHeight; kanvas.width = W * d; kanvas.height = H * d; gl.viewport(0, 0, kanvas.width, kanvas.height); },
+    gambar(e, putar, mx = 0, my = 0, muncul = 1, orbit = 0) {
       if (!T1) return; const rasio = W / H, sempit = rasio < .9;
-      const dekat = sempit ? Math.max(1.08 / (.9326 * rasio), 1.95) : 1.95, yD = sempit ? .98 : .99;
+      const dekat = sempit ? Math.max(1.08 / (.9326 * rasio), 1.95) : 1.95, yD = api.atas ? 1.9 - (H / 2 - api.atas) * 2 * dekat / (H * F) : sempit ? .98 : .99; /* api.atas: tepi atas foto, di bawah nama */
       const tinggi = sempit ? 9.4 : 6.9, mundur = sempit ? 9.6 : 7.4;
       const c = Math.pow(e, .55); kam = { x: mx * 1.1 * (1 - e), y: campur(tinggi - my * .7, yD, c), z: campur(mundur, dekat, c) }; lihat = { x: 0, y: campur(sempit ? 1.35 : 1.25, yD, c), z: 0 };
       geserX = sempit ? 0 : -.085 * e;
@@ -49,7 +49,7 @@ function pusaran(kanvas, { atlas, badan, gerak }) {
       const V = new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -titik(x, p), -titik(y, p), -titik(z, p), 1]);
       const P = new Float32Array([F / rasio, 0, 0, 0, 0, F, 0, 0, -geserX, 0, -1.01, -1, 0, 0, -.2, 0]); PV = kali(P, V);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniformMatrix4fv(U.pv, false, PV);
-      const daftar = lembar.map(l => { const buka = 1 + e * (1.5 - l.j * .3), a = l.a + putar * l.arah / (1 + l.j * .45) + (1 - muncul) * (1.5 + l.j) * l.arah, r = l.r * buka * campur(1.7, 1, muncul), Y = l.y + e * (.5 + l.j * .1); const X = Math.sin(a) * r, Z = Math.cos(a) * r; return { ...l, a, r, Y, d: (X - kam.x) * -z[0] + (Y - kam.y) * -z[1] + (Z - kam.z) * -z[2], luar: X * (kam.x - X) + Z * (kam.z - Z) > 0 }; });
+      const daftar = lembar.map(l => { const buka = 1 + e * (1.5 - l.j * .3), a = l.a + orbit + putar * l.arah / (1 + l.j * .45) + (1 - muncul) * (1.5 + l.j) * l.arah, r = l.r * buka * campur(1.7, 1, muncul), Y = l.y + e * (.5 + l.j * .1); const X = Math.sin(a) * r, Z = Math.cos(a) * r; return { ...l, a, r, Y, d: (X - kam.x) * -z[0] + (Y - kam.y) * -z[1] + (Z - kam.z) * -z[2], luar: X * (kam.x - X) + Z * (kam.z - Z) > 0 }; });
       const orang = kam.x * z[0] + (kam.y - .9) * z[1] + kam.z * z[2];
       gl.uniform1i(U.jenis, 2); gl.uniform4f(U.g, 6.5 + e * 5, 0, 0, 0); gl.uniform4f(U.f, .95 * (1 - e * .4), 0, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, N * 2 + 2);
       const b = campur(1.55, 1, e);

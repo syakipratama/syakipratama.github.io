@@ -1,5 +1,5 @@
 @font-face{font-family:Hanken;src:url(font/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--malam:#040A2C;--laut:#0A1C7A;--biru:#1B4DFF;--terang:#6FA8FF;--langit:#BFDBFF;--kuning:#FFC93C;--sisi:clamp(1rem,3.2vw,3.25rem);--sela:clamp(.6rem,1.1vw,1.1rem);--luwes:cubic-bezier(.16,1,.3,1)}
+:root{--huruf-nama:Hanken,system-ui,sans-serif;--malam:#040A2C;--laut:#0A1C7A;--biru:#1B4DFF;--terang:#6FA8FF;--langit:#BFDBFF;--kuning:#FFC93C;--sisi:clamp(1rem,3.2vw,3.25rem);--sela:clamp(.6rem,1.1vw,1.1rem);--luwes:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;background:var(--malam);-webkit-text-size-adjust:100%}
 body{color:#fff;font:400 1.0625rem/1.55 Hanken,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -11,7 +11,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 .lewati{position:fixed;left:-999px;z-index:30}.lewati:focus{left:1rem;top:1rem;background:#fff;color:#0A1C7A;padding:.6rem 1rem;border-radius:8px}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* butiran film di seluruh halaman */
-body::after{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;background:url(img/butir.webp) 0 0/220px;opacity:.13;mix-blend-mode:overlay}
+body::after{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;background:url(img/butir.webp) 0 0/220px;opacity:.04}
 
 .atas{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:.9rem var(--sisi);transition:transform .5s var(--luwes),background-color .3s}
 .atas.padat{background:#040A2Ce8}
@@ -38,9 +38,14 @@ body::after{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;bac
 .pentas::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#040A2Ccc,#040A2C00 18%),radial-gradient(120% 90% at 50% 45%,#040A2C00 55%,#040A2Cd9),linear-gradient(#040A2C00 62%,#040A2Ce6 96%)}
 .senar{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .senar path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.senar .bayang{stroke:#01061f;stroke-opacity:.55;transform:translate(3px,11px);filter:blur(5px)}
+.senar .bayang{stroke:#01061f;stroke-opacity:.3;transform:translate(3px,9px)}
 .pentas .senar{z-index:2;opacity:var(--akhir,0)}
-.pentas .senar text{fill:#fff;font-weight:600;letter-spacing:-.045em;paint-order:stroke;filter:drop-shadow(0 6px 10px #01061fcc)}
+.pentas .senar text{fill:url(#kilau);font-family:var(--huruf-nama);font-weight:800;letter-spacing:-.035em}
+.pentas .senar .tengah{fill:#2B5BFF;transform:translate(.022em,.028em)}.pentas .senar .dalam{fill:#030a3d;transform:translate(.05em,.065em)}
+.tegak .senar text{display:none}
+.nama{display:none;position:absolute;z-index:4;left:0;right:0;top:calc(env(safe-area-inset-top) + 1rem);pointer-events:none;text-align:center;font:800 min(11.4vw,12svh)/1 var(--huruf-nama);letter-spacing:-.035em;opacity:var(--akhir,0);color:transparent;background:linear-gradient(105deg,#fff 40%,#FFE79A 46%,#FFC93C 50%,#FFE79A 54%,#fff 60%) 50% 0/300% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(1px 2px 0 #2B5BFF) drop-shadow(2px 3px 0 #030a3d)}
+.tegak .nama{display:block}
+.gerak .ujung .nama{animation:kilap 5s ease-in-out infinite alternate}@keyframes kilap{from{background-position:100% 0}to{background-position:0 0}}
 .simpul rect{fill:#fff;stroke:var(--kuning);stroke-width:4}.simpul line{stroke:#fff;stroke-width:2}.simpul circle{fill:#fff}
 .tangan{position:absolute;z-index:3;max-width:none;pointer-events:none;opacity:0}
 .awal,.akhir{position:absolute;z-index:4;inset:auto var(--sisi) clamp(1.25rem,4svh,2.75rem);pointer-events:none}
@@ -54,7 +59,7 @@ body::after{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;bac
 .ujung .akhir{visibility:visible}.ujung .awal{visibility:hidden}
 .akhir p{max-width:32ch;font-size:clamp(1.0625rem,1.35vw,1.25rem);line-height:1.4;text-shadow:0 2px 8px #01061f}
 .benda{position:absolute;pointer-events:none;filter:drop-shadow(0 5px 4px #01061f88) drop-shadow(0 22px 20px #01061f99);will-change:transform}
-@media(min-width:800px){.akhir .nama{display:none}}
+@media(min-width:800px){.nama{top:4.75rem}}
 
 /* 2. TV */
 .tv-ruang{position:relative;overflow:hidden;padding:clamp(4.5rem,11vh,7.5rem) var(--sisi) clamp(3rem,8vh,5.5rem);background:
@@ -231,9 +236,8 @@ dialog [hidden]{display:none!important}
  .awal{grid-template-columns:minmax(0,1fr) auto;gap:.8rem}.awal .logo{grid-column:1/-1;grid-row:1}.awal p{max-width:none;font-size:1rem;line-height:1.35}
  .awal h1{font-size:1.28rem}
  .awal .kanan{align-self:end}
- .akhir{display:grid;gap:.6rem}.akhir .nama{font-size:12.4vw;font-weight:600;letter-spacing:-.05em;line-height:.98;text-shadow:0 4px 12px #01061f}
+ .akhir{display:grid;gap:.6rem}
  .akhir .tombol{justify-self:start}
- .pentas .senar text{display:none}
  .tv-baris{grid-template-columns:1fr 1fr;gap:.2rem .5rem}
  .tv,.tv:nth-child(4){grid-column:auto;margin-top:0!important}.tv:nth-child(5){grid-column:1/-1;width:62%;justify-self:center;margin-top:-2%!important}
  .kaca b{font-size:4.5vw}.tv:nth-child(5) .kaca b{font-size:5.4vw}
@@ -269,6 +273,7 @@ dialog [hidden]{display:none!important}
 .badan-datar{display:none;position:absolute;max-width:none}.datar .badan-datar{display:block}.datar .pentas canvas{display:none}
 .datar .pentas{background:linear-gradient(#0E34C4b3,#040A2Cd9),url(img/atlas-s.webp) 50% 30%/cover}
 .gerak .dinding.diam .pita{animation-play-state:paused}
+.jeda *{animation-play-state:paused!important}
 .kenal .naik img{height:100%}
 .throne button.foto{padding:0;overflow:hidden;aspect-ratio:var(--r)}.throne button.foto img{width:100%;height:100%;object-fit:cover}
 .jajar button:focus-visible,.film button:focus-visible{outline-offset:-3px}
@@ -375,8 +380,29 @@ dialog [hidden]{display:none!important}
  .throne{--r0:50%}.throne .pentas-ring{height:122vw}
  .throne .sudut i:nth-child(1){top:calc(600%/39)}.throne .sudut i:nth-child(2){top:calc(1500%/39)}.throne .sudut i:nth-child(3){top:calc(2400%/39)}
 }
-/* dua rak per baris di dalam tiang lemari */
-@media(min-width:800px){.rak{flex-basis:calc(var(--n)*186px)}}
+/* lemari ringkas: rak tertutup seperti laci, satu terbuka selebar lemari */
+.lemari{max-width:1180px;margin-inline:auto}
+.rak-rak{position:relative;overflow:clip;padding-inline:3px;padding-bottom:3px;gap:12px}
+.rak{flex:1 1 30%;min-width:min(100%,300px)}
+.rak.terbuka{flex-basis:100%}
+.rak:not(.terbuka)>:is(.jajar,.lembar-kerja),.rak:not(.terbuka) .panah,.rak:not(.terbuka)::before{display:none}
+.rak::before{top:80px}
+.rak>:is(.jajar,.lembar-kerja){flex:none;border-bottom:14px solid #8A4E24}
+.jajar{justify-content:safe center}
+.jajar button{--t:clamp(200px,17vw,245px);flex:none;width:calc(var(--a)*var(--t))}
+.rak .bibir{order:-1;flex:1 0 auto;margin-top:0;min-height:84px;padding:14px clamp(1rem,1.5vw,1.4rem);cursor:pointer;background:linear-gradient(#EDB878 0 2px,#0000 3px),var(--serat),linear-gradient(#A5622E,#74401B);transition:filter .25s}
+.rak.terbuka .bibir{flex:none;box-shadow:0 10px 14px -4px #01041acc}
+.rak .bibir::before{inset:7px}
+@media(hover:hover){.rak .bibir:hover{filter:brightness(1.12)}}
+.rak .panah{margin-left:auto}
+.kenop{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#3A1F06;background:radial-gradient(circle at 35% 28%,#FFF3C9,#E9B84E 45%,#9A6A1C);box-shadow:0 1px 0 #fff6 inset,0 5px 7px #1f0d04cc}
+.kenop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--luwes)}
+.terbuka .kenop svg{transform:rotate(180deg)}
+.pintu{position:absolute;z-index:5;top:0;bottom:0;left:0;width:50%;transform:translateX(-102%);transition:transform .85s var(--luwes);background:var(--serat-tegak),linear-gradient(90deg,#8A4E24,#B06C35 50%,#8A4E24);box-shadow:inset 0 0 0 2px #2B1407,inset 0 0 0 14px #A8662F66,inset 0 0 0 16px #3A1A0899}
+.pintu.kanan{left:50%;transform:translateX(102%)}
+.pintu::after{content:"";position:absolute;right:26px;top:50%;width:10px;height:72px;margin-top:-36px;border-radius:5px;background:linear-gradient(90deg,#FFF3C9,#E9B84E 45%,#9A6A1C);box-shadow:0 4px 6px #1f0d04cc}
+.pintu.kanan::after{right:auto;left:26px}
+.tertutup .pintu{transform:none;transition:transform .28s ease-in}
 /* website Throne di laptop dan HP */
 .situs{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:1.5rem clamp(1.5rem,3.5vw,3.5rem);align-items:center;background:radial-gradient(60% 90% at 70% 40%,#5A4208,transparent 70%),linear-gradient(150deg,#1B1813,#080706)}
 .situs::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:repeating-linear-gradient(115deg,#F5B400 0 18px,#100E0B 18px 36px)}
