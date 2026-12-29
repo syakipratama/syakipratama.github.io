@@ -5,7 +5,7 @@ const lebar = () => innerWidth >= 800, tetikus = matchMedia('(hover: hover)').ma
 
 /* Tali: garis yang bergetar saat dipetik dan bisa ditarik */
 class Tali {
-  constructor(paths, n = 26) { this.paths = paths; this.n = n; this.d = new Float32Array(n); this.v = new Float32Array(n); this.pegang = null; }
+  constructor(paths, n = 26) { this.paths = paths.filter(p => !p.classList.contains('pilin')); this.pilin = paths.find(p => p.classList.contains('pilin')); this.n = n; this.d = new Float32Array(n); this.v = new Float32Array(n); this.pegang = null; }
   atur(ax, ay, bx, by, lendut = 0) { Object.assign(this, { ax, ay, bx, by, lendut }); }
   dasar(t) { return this.ay + (this.by - this.ay) * t + this.lendut * 4 * t * (1 - t); }
   y(x) { const t = (x - this.ax) / (this.bx - this.ax); return t < 0 || t > 1 ? null : this.dasar(t) + this.d[Math.round(t * (this.n - 1))]; }
@@ -29,11 +29,20 @@ class Tali {
     for (let i = 1; i < this.n - 1; i++) { const a = p(i), b = p(i + 1); s += `Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0] + b[0]) / 2).toFixed(1)} ${((a[1] + b[1]) / 2).toFixed(1)}`; }
     [x, y] = p(this.n - 1); s += `L${x.toFixed(1)} ${y.toFixed(1)}`;
     for (const e of this.paths) e.setAttribute('d', s);
+    if (!this.pilin) return;
+    /* pilinan: garis miring pendek mengikuti arah tali */
+    const r = +this.pilin.dataset.r, jarak = r * 1.75; let q = '', sisa = 0, a = p(0);
+    for (let i = 1; i <= (this.n - 1) * 4; i++) {
+      const u = i / 4, j = Math.min(this.n - 2, Math.floor(u)), f = u - j, A = p(j), B = p(j + 1), b = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L > 0) { const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L; let k = jarak - sisa; for (; k <= L; k += jarak) { const cx = a[0] + tx * k, cy = a[1] + ty * k, ex = -ty * r + tx * r * .8, ey = tx * r + ty * r * .8; q += `M${(cx - ex).toFixed(1)} ${(cy - ey).toFixed(1)}L${(cx + ex).toFixed(1)} ${(cy + ey).toFixed(1)}`; } sisa = L - (k - jarak); }
+      a = b;
+    }
+    this.pilin.setAttribute('d', q || 'M0 0');
   }
 }
 /* Tali mandiri yang bereaksi pada kursor atau jari */
 function senar(wadah, svg, tata) {
-  const n = $$('.garis', svg).length, tali = Array.from({ length: n }, (_, i) => new Tali([$$('.bayang', svg)[i], $$('.garis', svg)[i]].filter(Boolean)));
+  const tali = $$('.tl', svg).map(g => new Tali($$('path', g)));
   const ukur = () => { const r = svg.getBoundingClientRect(); tata(tali, r.width, r.height); tali.forEach(t => t.gambar()); };
   ukur(); new ResizeObserver(ukur).observe(svg);
   if (!gerak) return;
@@ -51,7 +60,7 @@ function senar(wadah, svg, tata) {
 const buka = $('.buka');
 (() => {
   const pentas = $('.pentas'), kanvas = $('canvas', pentas), tangan = $('.tangan'), svg = $('.senar', pentas), simpul = $('.simpul', svg), teks = $$('text', svg), jala = $('.pegang', pentas), benda = $$('.benda', pentas), datar = $('.badan-datar', pentas);
-  const gb = $$('.bayang', svg), gg = $$('.garis', svg), tali = [0, 1, 2].map(i => new Tali([gb[i], gg[i]]));
+  const tali = $$('.tl', svg).map(g => new Tali($$('path', g)));
   let dunia = null;
   try { dunia = pusaran(kanvas, { atlas: lebar() ? 'assets/img/atlas.webp' : 'assets/img/atlas-s.webp', badan: 'assets/img/badan.webp' }); } catch { dunia = null; }
   let W, H, sisi, kotak = null, putar = .3, laju = 0, tarik = null, senarPegang = false, e = gerak ? 0 : 1, mx = 0, my = 0, tx = 0, ty = 0, mulai = 0, jalan = false, lalu = 0, sapa = false, lihat = false;
@@ -61,13 +70,14 @@ const buka = $('.buka');
     else { const h = lebar() ? H * 1.03 : Math.min(H * .86, W * 1.62), w = h / 1.5; kotak = { x: (W - w) / 2 - (lebar() ? W * .04 : 0), y: lebar() ? H * .05 : H * .09, w, h }; }
   };
   const tata = () => {
-    const k = kotak, s = k.w / 1024, kx = k.x + 345 * s, ky = k.y + 768 * s, nx = k.x + 812 * s, ny = k.y + 748 * s, genggam = 62 * s;
-    tali[0].atur(-30, ky + H * .05, kx, ky, H * .012); tali[1].atur(kx, ky, nx, ny, H * .07); tali[2].atur(nx, ny, W + 30, ny - H * .05, H * .012);
+    /* titik genggam pada foto: tali masuk di sisi jempol, keluar di bawah kelingking; ujungnya tertutup jari */
+    const k = kotak, s = k.w / 1024, X = v => k.x + v * s, Y = v => k.y + v * s;
+    tali[0].atur(-30, Y(738) + H * .05, X(334), Y(738), H * .012); tali[1].atur(X(368), Y(800), X(792), Y(772), H * .075); tali[2].atur(X(818), Y(716), W + 30, Y(716) - H * .05, H * .012);
     for (const [q, v] of [['width', k.w], ['height', k.h], ['left', k.x], ['top', k.y]]) { tangan.style[q] = v + 'px'; if (!dunia) datar.style[q] = v + 'px'; }
     if (lebar()) {
-      const kiri = kx - genggam - sisi - 18, kanan = W - sisi - nx - genggam - 18, f = Math.min(kiri / 5.3, kanan / 7.35);
+      const kiri = X(286) - sisi - 14, kanan = W - sisi - X(868) - 16, f = Math.min(kiri / 5.3, kanan / 7.35);
       teks.forEach(t => t.setAttribute('font-size', f.toFixed(1)));
-      teks[0].firstElementChild.setAttribute('startOffset', sisi + 30 + Math.max(0, kiri - f * 5.3)); teks[1].firstElementChild.setAttribute('startOffset', genggam + 20);
+      teks[0].firstElementChild.setAttribute('startOffset', sisi + 30 + Math.max(0, kiri - f * 5.3)); teks[1].firstElementChild.setAttribute('startOffset', 50 * s + 16);
     }
   };
   /* perangkat lambat: turunkan ketajaman 3D bertahap, terakhir pakai latar diam */
@@ -89,9 +99,9 @@ const buka = $('.buka');
     benda.forEach((b, i) => { const a = t * .0006 + i * 1.7, z = 1 + i * .22; b.style.transform = `translate(${mx * -26 * z}px,${(gerak ? Math.sin(a) * 12 : 0) + my * -18 * z}px) rotate(${(gerak ? Math.sin(a * .8) * 9 : 0) + (i - 1.5) * 9}deg)`; b.style.opacity = jepit(1 - p * 3.4); });
     if (ujung > 0 || !dunia) {
       tata(); if (gerak) tali.forEach(x => x.langkah()); else tali.forEach(x => x.gambar());
-      tangan.style.opacity = ujung >= 1 || !dunia ? 1 : 0;
+      tangan.style.opacity = dunia ? ujung : 1;
       const x = (tali[1].ax + tali[1].bx) / 2, y = tali[1].y(x); simpul.setAttribute('transform', `translate(${x} ${y})`); jala.style.transform = `translate(${x - 44}px,${y - 44}px)`;
-      if (ujung >= 1 && !sapa && gerak) { sapa = true; tali[0].petik(tali[0].bx * .5, -7); tali[1].petik(x, 9); tali[2].petik((tali[2].ax + tali[2].bx) / 2, -7); }
+      if (ujung > .985 && !sapa && gerak) { sapa = true; tali[0].petik(tali[0].bx * .5, -7); tali[1].petik(x, 9); tali[2].petik((tali[2].ax + tali[2].bx) / 2, -7); }
       if (e < .8) sapa = false;
     }
     if (jalan) requestAnimationFrame(bingkai);
@@ -155,6 +165,7 @@ let majuMotor = () => {};
 
 /* 4. Tali ring dan garis penutup */
 senar($('.throne'), $('.throne .senar'), (t, W, H) => t.forEach((x, i) => { const y = lebar() ? .56 + i * .105 : .5 + i * .1; x.atur(-20, H * (y + .02), W + 20, H * y, H * .012); }));
+$$('.jemur').forEach(j => senar(j, $('.senar', j), (t, W) => t[0].atur(-20, 26, W + 20, 26, 9)));
 senar($('.kontak'), $('.kontak > .senar'), (t, W, H) => t[0].atur(-20, H * .6, W + 20, H * .52, H * .03));
 
 /* 5. Live3i: kabel prototipe; telepon bisa ditarik */
@@ -212,13 +223,14 @@ let deret = [], ke = 0;
 const tunjuk = i => {
   ke = (i + deret.length) % deret.length; const b = deret[ke], vid = b.dataset.video;
   kv.pause(); kv.hidden = !vid; ki.hidden = !!vid;
-  if (vid) { kv.src = vid; kv.play().catch(() => {}); } else { kv.removeAttribute('src'); const g = $('img', b); ki.src = g.currentSrc || g.src; ki.alt = g.alt; }
+  if (vid) { kv.src = vid; kv.play().catch(() => {}); } else { kv.removeAttribute('src'); const g = $('.isi-s', b) || $('img', b); ki.src = g.currentSrc || g.src; ki.alt = g.alt; }
   hit.textContent = `${ke + 1} / ${deret.length}`; const satu = deret.length < 2; hit.hidden = satu; $$('.pindah', kotakLihat).forEach(x => { x.hidden = satu; });
 };
 const bukaKotak = (d, i) => { deret = d; kotakLihat.showModal(); document.body.style.overflow = 'hidden'; tunjuk(i); };
 $$('.film').forEach(j => { const d = $$('button', j); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); });
 $('.layar').addEventListener('click', ev => bukaKotak([ev.currentTarget], 0));
 $$('.throne .foto').forEach((b, i, d) => b.addEventListener('click', () => bukaKotak(d, i)));
+{ const d = $$('.surat'); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); }
 $$('.jajar').forEach(j => { const d = $$('button', j); d.forEach((b, i) => b.addEventListener('click', () => bukaKotak(d, i))); });
 kotakLihat.addEventListener('close', () => { if (kotakLihat.open) return; document.body.style.overflow = ''; kv.pause(); kv.removeAttribute('src'); kv.load(); });
 kotakLihat.addEventListener('click', ev => { if (ev.target === kotakLihat) kotakLihat.close(); });

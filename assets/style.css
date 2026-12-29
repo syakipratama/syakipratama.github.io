@@ -306,3 +306,24 @@ dialog [hidden]{display:none!important}
 }
 @media(max-width:799px){.alat{gap:.3rem}.alat button{padding:.4rem .62rem;font-size:.95rem}.alat span{min-width:3.1rem}}
 @media(max-width:350px){.alat button{padding:.4rem .5rem;font-size:.88rem}}
+/* tali berpilin */
+.senar .pilin{stroke-opacity:.85}
+/* jemuran sertifikat */
+.jemuran{grid-column:1/-1;padding-inline:0!important;background:radial-gradient(70% 80% at 50% 0,#8DB9FF,transparent 75%),linear-gradient(165deg,#2F68FF,#0D28AE);display:grid;gap:clamp(1rem,2.4vw,2.2rem)}
+.jemur{position:relative}
+.jemur .senar{height:60px;z-index:1}
+.deret-s{display:flex;gap:clamp(.8rem,1.7vw,1.8rem);padding:14px clamp(1.25rem,2.4vw,2.4rem) .4rem}
+.surat{flex:var(--a) 1 0;min-width:0;position:relative;display:block;text-align:left;transform-origin:50% 12px;transform:rotate(var(--m));transition:transform .6s var(--luwes)}
+.gerak .surat{animation:gantung 5s ease-in-out infinite alternate}.surat:nth-child(2){animation-duration:6.2s!important}.surat:nth-child(3){animation-duration:4.4s!important;animation-delay:-2s!important}.surat:nth-child(4){animation-duration:5.6s!important;animation-delay:-1s!important}
+@keyframes gantung{from{transform:rotate(calc(var(--m)*-.8))}to{transform:rotate(calc(var(--m)*1.3))}}
+.surat .jepit{position:absolute;z-index:3;left:50%;top:-12px;width:17px;height:auto;margin-left:-8px;filter:drop-shadow(0 4px 3px #04105a99)}
+.kertas{display:block;position:relative;z-index:2;margin-top:14px;aspect-ratio:var(--a);background:#fff;padding:clamp(4px,.5vw,8px);border-radius:3px;box-shadow:0 2px 3px #04105a66,0 22px 26px -10px #04105acc;overflow:hidden;transition:transform .5s var(--luwes)}
+.kertas img{width:100%;height:100%;object-fit:cover}
+.kertas::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,#ffffff70,#fff0 30%,#0a1c7a1f)}
+@media(hover:hover){.surat:hover .kertas{transform:scale(1.04)}}
+.ket-s{display:block;margin-top:.75rem;font-size:.94rem;line-height:1.3;color:#DCE8FF}.ket-s b{display:block;font-size:1.03rem;font-weight:650;color:#fff}
+@media(max-width:799px){
+ .deret-s{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:1.25rem;padding-bottom:1rem}.deret-s::-webkit-scrollbar{display:none}
+ .surat{flex:none;width:calc(var(--a)*215px);scroll-snap-align:start}
+ .surat:has(.kertas){min-width:158px}
+}
