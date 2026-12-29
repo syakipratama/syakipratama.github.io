@@ -8,7 +8,7 @@ class Tali {
   constructor(paths, n = 26) { this.paths = paths.filter(p => !p.classList.contains('pilin')); this.pilin = paths.find(p => p.classList.contains('pilin')); this.n = n; this.d = new Float32Array(n); this.v = new Float32Array(n); this.pegang = null; }
   atur(ax, ay, bx, by, lendut = 0) { Object.assign(this, { ax, ay, bx, by, lendut }); }
   dasar(t) { return this.ay + (this.by - this.ay) * t + this.lendut * 4 * t * (1 - t); }
-  y(x) { const t = (x - this.ax) / (this.bx - this.ax); return t < 0 || t > 1 ? null : this.dasar(t) + this.d[Math.round(t * (this.n - 1))]; }
+  y(x) { const t = (x - this.ax) / (this.bx - this.ax); return t < 0 || t > 1 ? null : this.dasar(t) + (() => { const u = t * (this.n - 1), i = Math.min(this.n - 2, Math.floor(u)); return this.d[i] + (this.d[i + 1] - this.d[i]) * (u - i); })(); }
   petik(x, dorong) { const c = (x - this.ax) / (this.bx - this.ax) * (this.n - 1); for (let i = 1; i < this.n - 1; i++) this.v[i] += dorong * Math.exp(-((i - c) ** 2) / 7); }
   langkah() {
     const { d, v, n } = this; let aktif = 0;
@@ -58,19 +58,61 @@ function senar(wadah, svg, tata) {
 }
 
 /* 1. Pembuka */
+/* letak huruf 3D pada nama-perak.webp dan nama-emas.webp, dalam satuan em */
+const HURUF = {a:[7.4219,4.3477],p:0.15,d:1.0,t:1.4492,g:{A:[0.0,0.0,1.0742,0.776],h:[1.0742,0.0,0.8984,0.601],m:[1.9727,0.0,1.1992,0.899],a:[3.1719,0.0,0.8984,0.599],d:[4.0703,0.0,0.8984,0.599],S:[4.9688,0.0,0.8789,0.58],y:[5.8477,0.0,0.7969,0.498],k:[0.0,1.4492,0.8438,0.546],i:[0.8438,1.4492,0.6133,0.315],P:[1.457,1.4492,1.125,0.825],r:[2.582,1.4492,0.7891,0.489],t:[3.3711,1.4492,0.6289,0.329],W:[4.0,1.4492,1.2734,0.974],b:[5.2734,1.4492,0.8789,0.577],o:[6.1523,1.4492,0.8633,0.565],w:[0.0,2.8984,1.1484,0.848]},k:[["Ahmad",3.474,[0.0,0.776,1.377,2.276,2.875]],["Syaki",2.538,[0.0,0.58,1.078,1.677,2.223]],["Pratama",4.3389,[0.0,0.825,1.314,1.913,2.242,2.8409,3.7399]],["Wibowo",3.844,[0.0,0.974,1.289,1.866,2.431,3.279]]]};
 const buka = $('.buka');
 (() => {
-  const pentas = $('.pentas'), kanvas = $('canvas', pentas), tangan = $('.tangan'), svg = $('.senar', pentas), simpul = $('.simpul', svg), teks = $$('text', svg), nama = $('.nama', pentas), kilau = $('#kilau', svg), jala = $('.pegang', pentas), benda = $$('.benda', pentas), datar = $('.badan-datar', pentas);
+  const pentas = $('.pentas'), kanvas = $('canvas', pentas), tangan = $('.tangan'), svg = $('.senar', pentas), simpul = $('.simpul', svg), nama = $('.nama', pentas), jala = $('.pegang', pentas), benda = $$('.benda', pentas), datar = $('.badan-datar', pentas);
   const tali = $$('.tl', svg).map(g => new Tali($$('path', g)));
-  /* dua lapis di belakang tiap kata memberi ketebalan pada huruf */
-  const lapis = teks.flatMap(t => ['dalam', 'tengah'].map(k => { const c = t.cloneNode(true); c.setAttribute('class', k); t.before(c); return [t, c]; }));
+  /* nama: tiap huruf berdiri sendiri, perak di bawah dan emas di atasnya sebagai pantulan cahaya */
+  nama.textContent = '';
+  const huruf = HURUF.k.flatMap(([kata, , geser], k) => [...kata].map((c, i) => {
+    const [gx, gy, gw, maju] = HURUF.g[c], b = document.createElement('b'), m = document.createElement('i'); b.append(m); nama.append(b);
+    b.style.cssText = `width:${gw}em;height:${HURUF.t}em;background-position:${-gx}em ${-gy}em;background-size:${HURUF.a[0]}em ${HURUF.a[1]}em;transform-origin:${HURUF.p + maju / 2}em ${HURUF.d}em`;
+    return { b, m, k, geser: geser[i], maju, x: 0, y: 0, naik: 0, v: 0, miring: 0, vm: 0 };
+  }));
+  huruf.forEach((h, i) => { h.i = i / huruf.length; });
+  let ukuran = 0, dekat = null;
+  const susun = (f, x, y) => { ukuran = f; nama.style.fontSize = f + 'px'; huruf.forEach(h => { h.x = x(h.k) + (h.geser + h.maju / 2) * f; h.y = y(h.k) * f; }); };
+  const gerakHuruf = (t, ujung) => {
+    const tegak = pentas.classList.contains('tegak'), f = ukuran, sapu = ((t * .00026) % 1.7 - .35) * W, ny = tegak ? nama.offsetTop : 0;
+    for (const h of huruf) {
+      let y = h.y, sudut = 0, k = gerak ? 0 : h.i > .4 && h.i < .55 ? .8 : 0;
+      if (!tegak) { const s = tali[h.k < 2 ? 0 : 2], a = s.y(h.x - 9), b = s.y(h.x + 9); y += s.y(h.x) ?? 0; sudut = a !== null && b !== null ? Math.atan2(b - a, 18) : 0; }
+      let q = 1, dx = 0, dy = 0, skala = 1;
+      if (gerak) {
+        q = jepit(ujung * 1.75 - (h.k < 2 ? 1 - h.i * 2.3 : h.i * 1.3 - .56) * .75);
+        const r = q - 1, pantul = 1 + 2.6 * r * r * r + 1.6 * r * r, sisa = 1 - pantul;
+        /* datang dari luar layar, tidak melintasi foto */
+        if (tegak) dy = -sisa * (h.y + ny + f); else dx = (h.k < 2 ? -1 : 1) * sisa * W * .3;
+        skala = .4 + .6 * pantul; sudut += sisa * (h.k < 2 ? -1.2 : 1.2);
+        let tuju = 0; if (dekat) { const d = Math.hypot(dekat.x - h.x, dekat.y - (y + ny - f * .35)) / f, p = Math.exp(-d * d * 1.1); tuju = -.2 * f * p; k = p; }
+        h.v = (h.v + (tuju - h.naik) * .09) * .84; h.naik += h.v; h.vm = (h.vm - h.miring * .07) * .9; h.miring += h.vm;
+        dy += h.naik + Math.sin(t * .0016 + h.i * 9) * f * .012; sudut += h.miring - h.naik / f * .35; k = Math.max(k, Math.exp(-(((h.x - sapu) / (W * .085)) ** 2)));
+      }
+      h.b.style.transform = `translate(${(h.x + dx - (HURUF.p + h.maju / 2) * f).toFixed(1)}px,${(y + dy - HURUF.d * f).toFixed(1)}px) rotate(${sudut.toFixed(4)}rad) scale(${skala.toFixed(3)})`;
+      h.b.style.opacity = jepit(q * 3).toFixed(2); h.m.style.opacity = k.toFixed(3);
+    }
+  };
+  const sentil = ev => {
+    const r = pentas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, ny = pentas.classList.contains('tegak') ? nama.offsetTop : 0; let kena = false;
+    for (const h of huruf) { const m = h.b.getBoundingClientRect(), d = Math.hypot(ev.clientX - m.left - m.width / 2, ev.clientY - m.top - m.height / 2) / ukuran; if (d < .75) kena = true; h.pukul = Math.exp(-d * d * .35); }
+    if (!kena) return false;
+    for (const h of huruf) { h.v -= ukuran * .085 * h.pukul; h.vm += (h.x < x ? -1 : 1) * .11 * h.pukul; }
+    if (!ny) tali[x < W / 2 ? 0 : 2].petik(x, 9); return true;
+  };
   let dunia = null;
   try { dunia = pusaran(kanvas, { atlas: lebar() ? 'assets/img/atlas.webp' : 'assets/img/atlas-s.webp', badan: 'assets/img/badan.webp' }); } catch { dunia = null; }
   let W, H, sisi, kotak = null, putar = .3, orbit = 0, orbitTuju = 0, kunci = '', laju = 0, tarik = null, senarPegang = false, e = gerak ? 0 : 1, mx = 0, my = 0, tx = 0, ty = 0, mulai = 0, jalan = false, lalu = 0, sapa = false, lihat = false;
   const ukur = () => {
     W = pentas.clientWidth; H = pentas.clientHeight; sisi = parseFloat(getComputedStyle($('.akhir')).left) || 16;
     /* layar lebar: nama di kiri dan kanan foto; layar tegak: nama di atas kepala */
-    const tegak = W / H < 1.25; pentas.classList.toggle('tegak', tegak); const atas = tegak ? nama.offsetTop + nama.offsetHeight + 10 : 0; kunci = '';
+    const tegak = W / H < 1.25; pentas.classList.toggle('tegak', tegak);
+    if (tegak) {
+      const l = HURUF.k.map(k => k[1]), a = l[0] + .2 + l[1], b = l[2] + .2 + l[3], f = Math.min((W - sisi * 2) / b, H * .115);
+      susun(f, k => (W - (k < 2 ? a : b) * f) / 2 + (k % 2 ? (l[k - 1] + .2) * f : 0), k => k < 2 ? .8 : 1.76); nama.style.height = 2.02 * f + 'px';
+    } else nama.style.height = '';
+    const atas = tegak ? nama.offsetTop + nama.offsetHeight + 6 : 0; kunci = '';
     if (dunia) { dunia.atas = atas; dunia.ukur(); }
     else { const h = lebar() ? H * 1.03 : Math.min(H * .86, W * 1.62), w = h / 1.5; kotak = { x: (W - w) / 2 - (lebar() ? W * .04 : 0), y: atas || (lebar() ? H * .05 : H * .09), w, h }; }
   };
@@ -81,12 +123,10 @@ const buka = $('.buka');
     tali[0].atur(-30, Y(738) + H * .05, X(334), Y(738), H * .012); tali[1].atur(X(368), Y(800), X(792), Y(772), H * .075); tali[2].atur(X(818), Y(716), W + 30, Y(716) - H * .05, H * .012);
     for (const [q, v] of [['width', k.w], ['height', k.h], ['left', k.x], ['top', k.y]]) { tangan.style[q] = v + 'px'; datar.style[q] = v + 'px'; }
     if (!pentas.classList.contains('tegak')) {
-      /* huruf hanya memakai ruang di luar bingkai foto, jadi tidak pernah menimpa badan */
-      const kiri = X(0) - sisi - 14, kanan = W - sisi - X(1024) - 16;
-      teks.forEach(t => t.setAttribute('font-size', 100)); const p = teks.map(t => (t.getComputedTextLength() || 400) / 100), pk = Math.max(p[0], p[1]), pn = Math.max(p[2], p[3]);
-      const f = Math.max(12, Math.min(kiri / pk, kanan / pn, H * .17));
-      teks.forEach((t, i) => { t.setAttribute('font-size', f.toFixed(1)); t.firstElementChild.setAttribute('startOffset', i < 2 ? sisi + 30 + Math.max(0, kiri - f * pk) : 206 * s + 16); });
-      lapis.forEach(([t, c]) => { c.setAttribute('font-size', f.toFixed(1)); c.firstElementChild.setAttribute('startOffset', t.firstElementChild.getAttribute('startOffset')); });
+      /* huruf hanya memakai ruang di luar siku foto, jadi tidak pernah menimpa badan */
+      const kiri = X(140) - sisi - 14, kanan = W - sisi - X(915) - 14, l = HURUF.k.map(k => k[1]);
+      const f = Math.max(12, Math.min(kiri / Math.max(l[0], l[1]), kanan / Math.max(l[2], l[3]), H * (H < 520 ? .16 : .19)));
+      susun(f, k => k < 2 ? X(140) - 14 - l[k] * f : X(915) + 14, k => k % 2 ? -.2 : -1.14);
     }
   };
   /* perangkat lambat: turunkan ketajaman 3D bertahap, terakhir pakai latar diam */
@@ -108,11 +148,12 @@ const buka = $('.buka');
     benda.forEach((b, i) => { if (p > .32) { b.style.opacity = 0; return; } const a = t * .0006 + i * 1.7, z = 1 + i * .22; b.style.transform = `translate(${mx * -26 * z}px,${(gerak ? Math.sin(a) * 12 : 0) + my * -18 * z}px) rotate(${(gerak ? Math.sin(a * .8) * 9 : 0) + (i - 1.5) * 9}deg)`; b.style.opacity = jepit(1 - p * 3.4); });
     if (ujung > 0 || !dunia) {
       tata(); if (gerak) tali.forEach(x => x.langkah()); else tali.forEach(x => x.gambar());
-      if (!pentas.classList.contains('tegak')) kilau.setAttribute('gradientTransform', `translate(${(W * (gerak ? .5 - .62 * Math.cos(t * .0007) + mx * .5 : .2)).toFixed(0)} ${(H * .35).toFixed(0)})`);
+      gerakHuruf(t, dunia ? ujung : 1);
       const x = (tali[1].ax + tali[1].bx) / 2, y = tali[1].y(x); simpul.setAttribute('transform', `translate(${x} ${y})`); jala.style.transform = `translate(${x - 44}px,${y - 44}px)`;
       if (ujung > .985 && !sapa && gerak) { sapa = true; tali[0].petik(tali[0].bx * .5, -7); tali[1].petik(x, 9); tali[2].petik((tali[2].ax + tali[2].bx) / 2, -7); }
       if (e < .8) sapa = false;
     }
+    nama.style.visibility = ujung > 0 || !dunia ? 'visible' : 'hidden';
     if (jalan) requestAnimationFrame(bingkai);
   };
   const nyala = () => { if (!jalan && lihat && !document.hidden) { jalan = true; lalu = 0; requestAnimationFrame(bingkai); } };
@@ -125,8 +166,9 @@ const buka = $('.buka');
   kanvas.addEventListener('webglcontextlost', ev => { ev.preventDefault(); dunia = null; akar.classList.add('datar'); jalan = false; ulang(); nyala(); });
   if (dunia) dunia.siap.then(siap, () => { dunia = null; siap(); }); else siap();
   if (!gerak) return;
-  pentas.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') { tx = ev.clientX / innerWidth - .5; ty = ev.clientY / innerHeight - .5; } });
-  pentas.addEventListener('pointerdown', ev => { if (ev.target.closest('a') || ev.target === jala) return; tarik = { x: ev.clientX, t: ev.timeStamp }; laju = 0; });
+  pentas.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') { tx = ev.clientX / innerWidth - .5; ty = ev.clientY / innerHeight - .5; const r = pentas.getBoundingClientRect(); dekat = { x: ev.clientX - r.left, y: ev.clientY - r.top }; } });
+  pentas.addEventListener('pointerleave', () => { dekat = null; });
+  pentas.addEventListener('pointerdown', ev => { if (ev.target.closest('a') || ev.target === jala) return; if (pentas.classList.contains('ujung') && sentil(ev)) return; tarik = { x: ev.clientX, t: ev.timeStamp }; laju = 0; });
   addEventListener('pointermove', ev => {
     if (senarPegang) { const r = pentas.getBoundingClientRect(); tali[1].pegang = { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
     if (!tarik) return; const dx = ev.clientX - tarik.x, dt = Math.max(1, ev.timeStamp - tarik.t); const sudut = dx * Math.PI * 2 / Math.max(320, W * .9); /* satu usapan selebar layar = satu putaran penuh */ orbitTuju += sudut; laju = campur(laju, jepit(sudut / dt, -.01, .01), .5); tarik = { x: ev.clientX, t: ev.timeStamp };
@@ -332,4 +374,45 @@ addEventListener('resize', gulir); addEventListener('load', gulir); gulir();
   tombol.forEach((b, i) => b.addEventListener('click', () => { dipilih = true; henti(); buka(i); }));
   if (gerak) new IntersectionObserver(([m]) => { henti(); if (m.isIntersecting && !dipilih) sendiri = setInterval(() => buka((kini + 1) % layar.length), 3800); }, { threshold: .3 }).observe(s);
   if (gerak && tetikus) { const g = $('.gawai', s); s.addEventListener('pointermove', ev => { const r = s.getBoundingClientRect(); g.style.setProperty('--ry', ((ev.clientX - r.left) / r.width - .5) * 10 + 'deg'); g.style.setProperty('--rx', ((ev.clientY - r.top) / r.height - .5) * -7 + 'deg'); }); s.addEventListener('pointerleave', () => { g.style.setProperty('--ry', '0deg'); g.style.setProperty('--rx', '0deg'); }); }
+}
+
+/* Instagram Throne: garis tergambar bersama hitungan pengikut */
+{
+  const k = $('.tumbuh'), b = $('.angka-ig b', k);
+  if (gerak) {
+    b.textContent = '0';
+    new IntersectionObserver(([m], o) => {
+      if (!m.isIntersecting) return; o.disconnect(); k.classList.add('mulai'); let awal = 0;
+      const hitung = t => { awal ||= t; const p = jepit((t - awal) / 2200); b.textContent = Math.round(1355 * halus(p)).toLocaleString('id-ID'); if (p < 1) requestAnimationFrame(hitung); };
+      requestAnimationFrame(hitung);
+    }, { threshold: .45 }).observe(k);
+  }
+}
+/* Sela App: kipas layar HP; geser, ketuk layar samping, atau pakai tombol */
+{
+  const s = $('.sela'), isi = $('.kipas-isi', s), hp = $$('.hp', isi), n = hp.length, nama = $('.kendali b', s), judul = ['Sambutan', 'Beranda', 'Detail kelas', 'Hasil kuis', 'Sertifikat', 'Cari proyek', 'Portofolio', 'Dompet'];
+  let pos = 1, tuju = 1, jalan = false, pegang = null, geser = 0, otomatis = null, dipilih = false, terakhir = -1;
+  const gambar = () => {
+    const w = hp[0].offsetWidth, W = isi.clientWidth, renggang = jepit((W / 2 - w * .44) / w, .3, .62), sempit = lebar() && W < w * 2.4;
+    hp.forEach((e, i) => {
+      let d = ((i - pos) % n + n) % n; if (d > n / 2) d -= n; const a = Math.abs(d), x = Math.sign(d) * (Math.min(a, 1) * renggang + Math.max(0, a - 1) * renggang * (sempit ? .2 : .58)) * w;
+      e.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${(a * a * 5).toFixed(1)}px,${(-Math.min(a, 3) * 120).toFixed(1)}px) rotateY(${(-jepit(d, -1, 1) * 28).toFixed(2)}deg) rotate(${(jepit(d, -2, 2) * 3).toFixed(2)}deg)`;
+      e.style.zIndex = 20 - Math.round(a * 4); e.style.opacity = jepit((sempit ? 2.1 : 3.2) - a).toFixed(2); e.style.setProperty('--gelap', (Math.min(a, 2) * .3).toFixed(2));
+    });
+    const kini = ((Math.round(tuju) % n) + n) % n; if (kini !== terakhir) { terakhir = kini; nama.textContent = judul[kini]; hp.forEach((e, i) => e.setAttribute('aria-hidden', i !== kini)); }
+  };
+  const putar = () => { pos += (tuju - pos) * .13; if (Math.abs(tuju - pos) < .002) pos = tuju; gambar(); jalan = pos !== tuju; if (jalan) requestAnimationFrame(putar); };
+  const ke = t => { tuju = t; if (!gerak) { pos = t; gambar(); } else if (!jalan) { jalan = true; requestAnimationFrame(putar); } };
+  const henti = () => { clearInterval(otomatis); otomatis = null; }, pilih = t => { dipilih = true; henti(); ke(t); };
+  $$('.kendali button', s).forEach((b, i) => b.addEventListener('click', () => pilih(Math.round(tuju) + (i ? 1 : -1))));
+  isi.addEventListener('pointerdown', ev => { if (ev.button) return; pegang = { x: ev.clientX, p: tuju }; geser = 0; dipilih = true; henti(); });
+  addEventListener('pointermove', ev => { if (!pegang) return; geser = ev.clientX - pegang.x; if (Math.abs(geser) > 4) ke(pegang.p - geser / (hp[0].offsetWidth * .7)); });
+  addEventListener('pointerup', ev => {
+    if (!pegang) return; pegang = null;
+    if (Math.abs(geser) > 6) { const r = Math.round(tuju); ke(r); return; }
+    const r = isi.getBoundingClientRect(), x = ev.clientX - r.left - r.width / 2, w = hp[0].offsetWidth; if (Math.abs(x) > w * .5) ke(Math.round(tuju) + Math.sign(x));
+  });
+  addEventListener('pointercancel', () => { if (pegang) { pegang = null; ke(Math.round(tuju)); } });
+  new ResizeObserver(gambar).observe(isi); gambar();
+  if (gerak) new IntersectionObserver(([m]) => { henti(); if (m.isIntersecting && !dipilih) otomatis = setInterval(() => ke(Math.round(tuju) + 1), 2800); }, { threshold: .35 }).observe(s);
 }
