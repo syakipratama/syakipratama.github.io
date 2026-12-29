@@ -18,70 +18,33 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/font/judul.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
-<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('gerak')</script>
 <script src="assets/app.js" defer></script>
 </head>
 <body>
 <a class="lewati" href="#isi">Langsung ke isi</a>
-<header class="wadah">
-<a class="nama-kecil" href="#isi">Tama</a>
-<nav aria-label="Menu"><a href="#karya">Karya</a><a href="#tentang">Tentang</a><a href="#perjalanan">Perjalanan</a><a href="#kontak">Kontak</a><button id="tema" type="button" hidden>Mode gelap</button></nav>
-</header>
-<main id="isi" class="wadah">
-<div class="pembuka">
-<div>
-<h1><span>Ahmad</span> <span>Syaki</span> <span>Pratama</span></h1>
-<p>Panggil saja Tama. Guru UI/UX dengan pengalaman di media sosial dan pembuatan web.</p>
-<a class="tombol" href="#karya">Lihat karya</a>
+<header class="atas"><a href="#isi">Tama</a><nav aria-label="Menu"><a href="#karya">Karya</a><a href="#tentang">Tentang</a><a href="#perjalanan">Perjalanan</a><a href="#kontak">Kontak</a></nav></header>
+<main id="isi">
+<section class="buka" data-latar="terang"><div class="panggung"><div class="ruang">
+<h1><span><b>Ahmad</b></span> <span><b>Syaki</b></span> <span><b>Pratama</b></span></h1>
+<div class="cincin" aria-hidden="true"><img src="assets/img/r-scm1.webp" width="440" height="550" alt="" draggable="false" data-ke="#scootermaal"><img src="assets/img/r-singgah.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-medali.webp" width="440" height="550" alt="" draggable="false" data-ke="#throne"><img src="assets/img/r-live.webp" width="440" height="550" alt="" draggable="false" data-ke="#live3i"><img src="assets/img/r-vespa.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-hehoo.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-ring.webp" width="440" height="550" alt="" draggable="false" data-ke="#throne"><img src="assets/img/r-katalog.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-scm2.webp" width="440" height="550" alt="" draggable="false" data-ke="#scootermaal"><img src="assets/img/r-ntt.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-rumah.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-kopi.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-nail.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"><img src="assets/img/r-dtf.webp" width="440" height="550" alt="" draggable="false" data-ke="arsip.html"></div></div>
+<div class="sapa"><p>Panggil saja Tama. Guru UI/UX dengan pengalaman di media sosial dan pembuatan web.</p><a class="tombol" href="#karya">Lihat karya</a></div>
+</div></section>
+<div id="karya">
+<h2 class="sr">Karya</h2>
+<article class="karya wadah" id="sosmon"><h3>SosMon</h3><div class="ket"><p>Laporan konten sering harus disalin satu per satu ke spreadsheet. SosMon menyatukan rencana, jadwal, dan performa dalam satu sistem, lalu menyarankan jam posting. Saya membangunnya dengan PHP, MySQL, dan Chart.js.</p></div><div class="hitung"><div><label>Views<output>12000</output><input type="range" name="views" min="1000" max="50000" step="500" value="12000"></label><label>Likes<output>480</output><input type="range" name="likes" min="0" max="3000" step="10" value="480"></label><label>Komentar<output>36</output><input type="range" name="komentar" min="0" max="500" step="1" value="36"></label><label>Share<output>52</output><input type="range" name="share" min="0" max="500" step="1" value="52"></label><label>Save<output>70</output><input type="range" name="save" min="0" max="500" step="1" value="70"></label></div><div class="hasil"><div class="besar skor">5,3%</div><p>Nilainya <strong id="nilai">Sangat Baik</strong>. Ini rumus Performance Score yang dipakai SosMon. Geser angkanya untuk mencoba.</p></div></div></article>
+<article class="karya wadah" id="scootermaal" data-latar="gelap"><h3>Scootermaal Tangerang</h3><div class="ket"><p>Untuk akun TikTok cabang, saya menulis naskah, mengarahkan, dan tampil sebagai talent. Pengikutnya naik dari 2.000 menjadi 11.000 selama saya pegang. Jadwal dan hasil tiap konten saya catat di content plan.</p><div class="tautan"><a href="https://vt.tiktok.com/ZSgGfakC4/" target="_blank" rel="noopener">Tonton di TikTok</a></div></div><div class="film" tabindex="0" role="group" aria-label="Video Scootermaal"><button class="putar" type="button" data-video="assets/video/tv2.mp4" aria-label="Putar video Vespa Sprint 150"><video muted loop playsinline preload="none" poster="assets/img/scm-1.webp" src="assets/video/tv2-diam.mp4" width="540" height="960"></video><span aria-hidden="true">Putar video</span></button><button class="putar" type="button" data-video="assets/video/tv7.mp4" aria-label="Putar video Vespa Sprint putih"><video muted loop playsinline preload="none" poster="assets/img/scm-2.webp" src="assets/video/tv7-diam.mp4" width="480" height="854"></video><span aria-hidden="true">Putar video</span></button><button class="putar" type="button" data-video="assets/video/tv3.mp4" aria-label="Putar video Tama berbicara ke kamera"><video muted loop playsinline preload="none" poster="assets/img/scm-3.webp" src="assets/video/tv3-diam.mp4" width="540" height="960"></video><span aria-hidden="true">Putar video</span></button></div></article>
+<article id="throne" data-latar="gelap"><div class="geser"><div class="layar" tabindex="0" role="group" aria-label="Foto Throne Combat"><div class="rel"><h3>Throne Combat</h3><img src="assets/img/t-medali.webp" width="800" height="1000" alt="Tama mengalungkan medali kepada petarung di atas ring" loading="lazy"><img src="assets/img/t-polres.webp" width="1200" height="900" alt="Tim Throne Combat berfoto bersama polisi setelah rapat koordinasi" loading="lazy"><img src="assets/img/t-lokasi.webp" width="800" height="1000" alt="Tama di lokasi acara, GOR Benda" loading="lazy"><img src="assets/img/t-koordinasi.webp" width="1200" height="900" alt="Tama berdiskusi dengan panitia" loading="lazy"><img src="assets/img/t-sponsor.webp" width="1740" height="549" alt="Empat slide ucapan terima kasih kepada sponsor, termasuk Rexona Men dan RS Melati" loading="lazy"></div></div></div><div class="wadah" style="padding-bottom:7rem"><div class="ket"><p>Di event tinju amatir ini saya berperan sebagai sekretaris, koordinator sponsor, dan tim kreatif. Venue sempat dua kali batal, sehingga surat perizinannya saya susun ulang. Acara berlangsung pada 26 Desember 2026 dengan 40 petarung, dan website tiketnya saya bangun sendiri.</p><div class="tautan"><a href="https://throne-combat.web.app" target="_blank" rel="noopener">Lihat website</a><a href="https://instagram.com/thronecombat" target="_blank" rel="noopener">Instagram</a></div></div></div></article>
+<article class="karya wadah" id="live3i" data-latar="terang"><h3>Live3i</h3><div class="ket"><p>Mahasiswa baru sering bingung memilih UKM dan tidak tahu kapan pendaftarannya dibuka. Live3i mengumpulkan daftar UKM, pendaftaran, dan lapak mahasiswa dalam satu aplikasi. Saya merancangnya di Figma sampai jadi prototipe yang bisa diklik.</p><div class="tautan"><a href="https://www.figma.com/proto/e99dLkvLKOMvuZDte3xa6s/Untitled?node-id=0-1&amp;t=ySQv03rEhzKAddZj-1" target="_blank" rel="noopener">Coba prototipe</a></div></div><div class="hp"><img src="assets/img/live3i-home.webp" width="402" height="874" alt="Layar beranda Live3i berisi daftar UKM" loading="lazy"><img src="assets/img/live3i-ukm.webp" width="402" height="874" alt="Halaman UKM LCC dengan tombol gabung" loading="lazy"><img src="assets/img/live3i-pasar.webp" width="402" height="874" alt="Layar dagangan mahasiswa di Live3i" loading="lazy"></div></article>
+<article id="drama" data-latar="gelap" style="padding-top:clamp(6rem,16vh,11rem)"><div class="wadah"><h3>Drama PKKMB</h3><div class="ket"><p>Drama pendek ini diputar di PKKMB LP3I 2024 di TMII. Saya menyutradarai dan mengeditnya.</p><div class="tautan"><a href="https://www.instagram.com/reel/C_hqwtbSjOt/" target="_blank" rel="noopener">Lihat di Instagram</a></div></div></div><div class="lebar"><button class="putar" type="button" data-video="assets/video/tv5.mp4" aria-label="Putar rekaman pemutaran drama PKKMB"><video muted loop playsinline preload="none" poster="assets/img/drama.webp" src="assets/video/tv5-diam.mp4" width="720" height="430"></video><span aria-hidden="true">Putar video</span></button></div><p class="semua wadah"><a href="arsip.html">Lihat semua karya</a></p></article>
 </div>
-<button class="cetakan" type="button" aria-pressed="false" aria-label="Luruskan foto"><img src="assets/img/tama.webp" width="800" height="1067" alt="Tama mengenakan jas hitam dan dasi, tersenyum" srcset="assets/img/tama-s.webp 520w, assets/img/tama.webp 900w" sizes="(max-width:800px) 300px, 380px" fetchpriority="high"></button>
-</div>
-<section id="karya">
-<h2>Karya</h2>
-<article class="karya">
-<div class="ket"><h3>SosMon</h3><div><p>Laporan konten sering harus disalin satu per satu ke spreadsheet. SosMon menyatukan rencana, jadwal, dan performa dalam satu sistem, lalu menyarankan jam posting. Saya membangunnya dengan PHP, MySQL, dan Chart.js.</p></div></div>
-<div class="panggung"><p class="kosong">[ISI: 2–3 tangkapan layar SosMon dengan data contoh]</p></div>
-</article>
-<article class="karya">
-<div class="ket"><h3>Scootermaal Tangerang</h3><div><p>Untuk akun TikTok cabang, saya menulis naskah, mengarahkan, dan tampil sebagai talent. Pengikutnya naik dari 2.000 menjadi 11.000 selama saya pegang. Jadwal dan hasil tiap konten saya catat di content plan.</p><div class="tautan"><a href="https://vt.tiktok.com/ZSgGfakC4/" target="_blank" rel="noopener">Tonton di TikTok</a></div></div></div>
-<div class="panggung"><div tabindex="0" role="group" aria-label="Galeri, bisa digeser" class="deret"><video controls preload="none" playsinline poster="assets/img/scm-1.webp" width="540" height="960" aria-label="Video Tama mengulas Vespa Sprint 150"><source src="assets/video/tv2.mp4" type="video/mp4"></video><video controls preload="none" playsinline poster="assets/img/scm-2.webp" width="480" height="854" aria-label="Video Tama mengulas Vespa Sprint putih"><source src="assets/video/tv7.mp4" type="video/mp4"></video><div><img src="assets/img/scm-3.webp" width="540" height="960" alt="Tama berbicara ke kamera dalam video Scootermaal" loading="lazy"></div></div></div>
-</article>
-<article class="karya">
-<div class="ket"><h3>Throne Combat</h3><div><p>Di event tinju amatir ini saya berperan sebagai sekretaris, koordinator sponsor, dan tim kreatif. Venue sempat dua kali batal, sehingga surat perizinannya saya susun ulang. Acara berlangsung pada 26 Desember 2026 dengan 40 petarung, dan website tiketnya saya bangun sendiri.</p><div class="tautan"><a href="https://throne-combat.web.app" target="_blank" rel="noopener">Lihat website</a><a href="https://instagram.com/thronecombat" target="_blank" rel="noopener">Instagram</a></div></div></div>
-<div class="panggung"><div tabindex="0" role="group" aria-label="Galeri, bisa digeser" class="deret foto"><img src="assets/img/throne-polres.webp" width="800" height="1000" alt="Tim Throne Combat berfoto bersama polisi setelah rapat koordinasi" loading="lazy"><img src="assets/img/throne-koordinasi.webp" width="800" height="1000" alt="Tama berdiskusi dengan panitia di lokasi acara" loading="lazy"><img src="assets/img/throne-medali.webp" width="800" height="1000" alt="Tama mengalungkan medali kepada petarung di atas ring" loading="lazy"></div><img src="assets/img/throne-sponsor.webp" width="1600" height="505" alt="Empat slide ucapan terima kasih kepada sponsor Throne Combat, termasuk Rexona Men dan RS Melati" loading="lazy"></div>
-</article>
-<article class="karya">
-<div class="ket"><h3>Live3i</h3><div><p>Mahasiswa baru sering bingung memilih UKM dan tidak tahu kapan pendaftarannya dibuka. Live3i mengumpulkan daftar UKM, pendaftaran, dan lapak mahasiswa dalam satu aplikasi. Saya merancangnya di Figma sampai jadi prototipe yang bisa diklik.</p><div class="tautan"><a href="https://www.figma.com/proto/e99dLkvLKOMvuZDte3xa6s/Untitled?node-id=0-1&amp;t=ySQv03rEhzKAddZj-1" target="_blank" rel="noopener">Coba prototipe</a></div></div></div>
-<div class="panggung"><div tabindex="0" role="group" aria-label="Galeri, bisa digeser" class="deret layar"><img src="assets/img/live3i-home.webp" width="402" height="874" alt="Layar beranda Live3i berisi daftar UKM" loading="lazy"><img src="assets/img/live3i-ukm.webp" width="402" height="874" alt="Halaman UKM LCC dengan tombol gabung" loading="lazy"><img src="assets/img/live3i-pasar.webp" width="402" height="874" alt="Layar dagangan mahasiswa di Live3i" loading="lazy"></div></div>
-</article>
-<article class="karya">
-<div class="ket"><h3>Drama PKKMB</h3><div><p>Drama pendek ini diputar di PKKMB LP3I 2024 di TMII. Saya menyutradarai dan mengeditnya.</p><div class="tautan"><a href="https://www.instagram.com/reel/C_hqwtbSjOt/" target="_blank" rel="noopener">Lihat di Instagram</a></div></div></div>
-<div class="panggung"><div class="drama"><video controls preload="none" playsinline poster="assets/img/drama.webp" width="540" height="960" aria-label="Rekaman pemutaran drama PKKMB di layar aula"><source src="assets/video/tv5.mp4" type="video/mp4"></video></div></div>
-</article>
-<p class="tautan"><a href="arsip.html">Lihat semua karya</a></p>
-</section>
-<section id="tentang" class="tentang">
-<h2>Tentang</h2>
-<p>Saya Tama, guru UI/UX di SMK Letris Indonesia 2 dan mahasiswa Manajemen Informatika di Politeknik LP3I Jakarta. Sebelumnya saya menangani media sosial Scootermaal dan LP3I, mulai dari menulis naskah sampai tampil di depan kamera. Saya juga membuat web. Salah satunya SosMon, yang merapikan laporan konten. Saya terbuka untuk peluang di bidang konten dan media sosial.</p>
-</section>
-<section id="perjalanan">
-<h2>Perjalanan</h2>
-<ol class="jalan">
-<li><span>2026</span> <span>Guru UI/UX dan wali kelas</span> <span>SMK Letris Indonesia 2</span></li>
-<li><span>2026</span> <span>Sekretaris, koordinator sponsor, tim kreatif</span> <span>Throne Combat</span></li>
-<li><span>2026</span> <span>Magang Digital Operations &amp; Customer Care</span> <span>PT Marketing Sakti</span></li>
-<li><span>2025–2026</span> <span>Digital Media Marketing</span> <span>Scootermaal</span></li>
-<li><span>2024–2025</span> <span>Social Media Officer</span> <span>Politeknik LP3I Tangerang</span></li>
-<li><span>2024–kini</span> <span>Mahasiswa D3 Manajemen Informatika</span> <span>Politeknik LP3I Jakarta</span></li>
-</ol>
-<p class="sertif">Bersertifikat BNSP sebagai Operator Komputer, serta lulus uji kompetensi Database Administrator dari LSP LP3I.</p>
-</section>
-<section id="kontak" class="kontak">
-<h2>Kontak</h2>
-<p>Kalau ada posisi atau proyek yang cocok, silakan hubungi saya.</p>
-<div class="tautan"><a class="tombol" href="https://wa.me/6288808981565?text=Halo%20Tama%2C%20saya%20sudah%20lihat%20portofolio%20kamu." target="_blank" rel="noopener">WhatsApp</a><a href="mailto:syakipratama35@gmail.com">syakipratama35@gmail.com</a><a href="https://instagram.com/_prtma.w" target="_blank" rel="noopener">Instagram</a><a href="CV-Ahmad-Syaki-Pratama-Wibowo.pdf" download>Unduh CV</a></div>
-<p class="kaki">© 2026 Ahmad Syaki Pratama Wibowo</p>
-</section>
+<section class="tentang wadah" id="tentang" data-latar="gelap"><h2>Tentang</h2><figure><img src="assets/img/tama.webp" width="800" height="1067" alt="Tama mengenakan jas hitam dan dasi, tersenyum" loading="lazy"></figure><p>Saya Tama, guru UI/UX di SMK Letris Indonesia 2 dan mahasiswa Manajemen Informatika di Politeknik LP3I Jakarta. Sebelumnya saya menangani media sosial Scootermaal dan LP3I, mulai dari menulis naskah sampai tampil di depan kamera. Saya juga membuat web. Salah satunya SosMon, yang merapikan laporan konten. Saya terbuka untuk peluang di bidang konten dan media sosial.</p></section>
+<section class="wadah karya" id="perjalanan" data-latar="terang"><h2>Perjalanan</h2><ol class="jalan"><li><span>2026</span> <b>Guru UI/UX dan wali kelas</b> <span>SMK Letris Indonesia 2</span></li><li><span>2026</span> <b>Sekretaris, koordinator sponsor, tim kreatif</b> <span>Throne Combat</span></li><li><span>2026</span> <b>Magang Digital Operations &amp; Customer Care</b> <span>PT Marketing Sakti</span></li><li><span>2025–2026</span> <b>Digital Media Marketing</b> <span>Scootermaal</span></li><li><span>2024–2025</span> <b>Social Media Officer</b> <span>Politeknik LP3I Tangerang</span></li><li><span>2024–kini</span> <b>Mahasiswa D3 Manajemen Informatika</b> <span>Politeknik LP3I Jakarta</span></li></ol><p class="sertif">Bersertifikat BNSP sebagai Operator Komputer, serta lulus uji kompetensi Database Administrator dari LSP LP3I.</p></section>
+<section class="kontak wadah" id="kontak" data-latar="terang"><h2>Kontak</h2>
+<div><p>Kalau ada posisi atau proyek yang cocok, silakan hubungi saya.</p><br><a class="besar surel" href="mailto:syakipratama35@gmail.com">syakipratama35<wbr>@gmail.com</a></div>
+<div class="tautan"><a class="tombol" href="https://wa.me/6288808981565?text=Halo%20Tama%2C%20saya%20sudah%20lihat%20portofolio%20kamu." target="_blank" rel="noopener">WhatsApp</a><a href="https://instagram.com/_prtma.w" target="_blank" rel="noopener">Instagram</a><a href="CV-Ahmad-Syaki-Pratama-Wibowo.pdf" download>Unduh CV</a></div>
+<p class="kaki">© 2026 Ahmad Syaki Pratama Wibowo</p></section>
 </main>
+<dialog aria-label="Pemutar video"><button type="button">Tutup</button><video controls playsinline></video></dialog>
 </body>
 </html>
